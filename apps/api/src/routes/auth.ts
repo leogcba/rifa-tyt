@@ -31,6 +31,22 @@ authRoutes.get('/session', async (c) => {
   return c.json({ loggedIn: true, session: publicSession });
 });
 
+authRoutes.get('/socio-preview/:dni', async (c) => {
+  const env = requireEnv(c.env);
+  const session = await getSession(c, env.SESSION_SECRET);
+  if (!session) return c.json({ error: 'unauthorized' }, 401);
+  const dni = c.req.param('dni').replace(/\D/g, '');
+  if (!validateDni(dni)) return c.json({ error: 'invalid_dni' }, 400);
+  const query = sql(env.DATABASE_URL);
+  const rows = await query`SELECT apellido, nombre FROM socio WHERE dni = ${dni} LIMIT 1`;
+  if (!rows.length) return c.json({ found: false });
+  return c.json({
+    found: true,
+    apellido: String(rows[0].apellido),
+    nombre: String(rows[0].nombre),
+  });
+});
+
 authRoutes.post('/logout', async (c) => {
   const env = requireEnv(c.env);
   clearSessionCookie(c, env);
@@ -111,6 +127,11 @@ authRoutes.post('/complete-dni', async (c) => {
   let apellido = (body.apellido || session.apellido || '').trim();
   let nombre = (body.nombre || session.nombre || '').trim();
   const query = sql(env.DATABASE_URL);
+
+  const sociosBefore = await query`SELECT apellido, nombre FROM socio WHERE dni = ${dni} LIMIT 1`;
+  if (!sociosBefore.length && (!apellido || !nombre)) {
+    return c.json({ error: 'name_required' }, 400);
+  }
 
   await linkDniToCuentaSocial(query, session.provider, providerSub, dni, apellido, nombre);
 

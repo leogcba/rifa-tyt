@@ -81,8 +81,8 @@ export function AdminGate() {
     }
   };
 
-  const onDni = async (dni: string) => {
-    await completeDni(dni);
+  const onDni = async (dni: string, apellido?: string, nombre?: string) => {
+    await completeDni(dni, apellido, nombre);
     setLoginOpen(false);
     setNeedsDni(false);
     await check();

@@ -14,7 +14,11 @@ export type Env = {
   MICROSOFT_CLIENT_SECRET?: string;
   MICROSOFT_TENANT_ID?: string;
   APPLE_CLIENT_ID?: string;
+  /** JWT estático (opcional) o usar APPLE_TEAM_ID + APPLE_KEY_ID + APPLE_PRIVATE_KEY */
   APPLE_CLIENT_SECRET?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
 };
 
 export function requireEnv(env: Env): Env {

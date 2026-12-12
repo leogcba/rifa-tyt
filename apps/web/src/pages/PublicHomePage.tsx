@@ -1,4 +1,4 @@
-import { Alert, Card, Modal, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Drawer, Flex, List, Space, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ApiError,
@@ -183,17 +183,17 @@ export function PublicHomePage() {
     }
   };
 
-  const onDniStep = async (dni: string) => {
+  const onDniStep = async (dni: string, apellido?: string, nombre?: string) => {
     if (!/^\d{7,8}$/.test(dni)) {
       message.warning('DNI inválido');
       return;
     }
     try {
-      const res = await completeDni(dni);
+      const res = await completeDni(dni, apellido, nombre);
       await afterSession(res.session, pendingNum);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'name_required') {
-        message.warning('Socio nuevo: completar datos en una próxima versión');
+        message.warning('Completá apellido y nombre para socios nuevos.');
       } else message.error('No se pudo vincular el DNI');
     }
   };
@@ -214,7 +214,7 @@ export function PublicHomePage() {
         <Typography.Title level={4} style={{ marginTop: 0 }}>
           Rifa TyT
         </Typography.Title>
-        <Typography.Text type="secondary">No hay rifa activa en este momento.</Typography.Text>
+        <Alert type="info" showIcon message="No hay rifa activa en este momento." />
       </Card>
     );
   }
@@ -236,43 +236,44 @@ export function PublicHomePage() {
         </div>
 
         {session?.dni && (
-          <Card size="small">
-            <Typography.Text strong>
-              {session.apellido}, {session.nombre}
-            </Typography.Text>
-            <br />
-            <Typography.Text type="secondary">DNI {session.dni}</Typography.Text>
+          <Card size="small" title="Tu usuario">
+            <Descriptions size="small" column={1}>
+              <Descriptions.Item label="Socio">
+                {session.apellido}, {session.nombre}
+              </Descriptions.Item>
+              <Descriptions.Item label="DNI">{session.dni}</Descriptions.Item>
+            </Descriptions>
             {data?.misNumeros && data.misNumeros.length > 0 && (
-              <div style={{ marginTop: 8 }}>
+              <Flex wrap gap={4} style={{ marginTop: 8 }}>
                 {data.misNumeros.map((n) => (
                   <Tag key={n.numero} color={n.estado === 'pagado' ? 'red' : 'gold'}>
-                    #{n.numero}
+                    #{n.numero} {n.estado === 'pagado' ? 'pagado' : 'reservado'}
                   </Tag>
                 ))}
-              </div>
+              </Flex>
             )}
-            <div style={{ marginTop: 12 }}>
-              <button type="button" onClick={onChangeUser} style={{ width: '100%' }}>
-                Cambiar usuario
-              </button>
-            </div>
+            <Button block style={{ marginTop: 12 }} onClick={() => void onChangeUser()}>
+              Cambiar usuario
+            </Button>
           </Card>
         )}
 
         <Card title="Premios" size="small">
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {raffle.premios.map((p) => (
-              <li key={p.orden} style={{ marginBottom: 8 }}>
-                <span>{p.descripcion}</span>
+          <List
+            size="small"
+            dataSource={raffle.premios}
+            renderItem={(p) => (
+              <List.Item style={{ display: 'block', paddingInline: 0 }}>
+                <Typography.Text>{p.descripcion}</Typography.Text>
                 {p.ganador && (
-                  <Typography.Text type="secondary">
+                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0, marginTop: 4 }}>
                     Ganador: <strong>#{p.ganador.numero}</strong> · {p.ganador.apellido},{' '}
                     {p.ganador.nombre}
-                  </Typography.Text>
+                  </Typography.Paragraph>
                 )}
-              </li>
-            ))}
-          </ul>
+              </List.Item>
+            )}
+          />
         </Card>
 
         {precio ? (
@@ -311,17 +312,41 @@ export function PublicHomePage() {
         </Card>
       </Space>
 
-      <Modal
+      <Drawer
         open={!!sheet}
         title={sheet?.title}
-        onCancel={() => setSheet(null)}
-        onOk={sheet?.canReserve ? confirmReserve : undefined}
-        okText="Reservar"
-        cancelText="Cerrar"
-        footer={sheet?.canReserve ? undefined : null}
+        placement="bottom"
+        height="auto"
+        onClose={() => setSheet(null)}
+        styles={{ body: { paddingBottom: 24 } }}
+        extra={
+          sheet?.canReserve ? (
+            <Button type="primary" onClick={() => void confirmReserve()}>
+              Reservar
+            </Button>
+          ) : null
+        }
       >
-        {sheet?.body}
-      </Modal>
+        <Typography.Paragraph style={{ marginBottom: sheet?.canReserve ? 16 : 0 }}>
+          {sheet?.body}
+        </Typography.Paragraph>
+        {sheet?.canReserve && session?.dni && (
+          <Descriptions size="small" column={1} bordered style={{ marginBottom: 16 }}>
+            <Descriptions.Item label="Socio">
+              {session.apellido}, {session.nombre}
+            </Descriptions.Item>
+            <Descriptions.Item label="DNI">{session.dni}</Descriptions.Item>
+          </Descriptions>
+        )}
+        {sheet?.canReserve && !session?.dni && (
+          <Alert type="info" showIcon message="Al reservar vas a iniciar sesión con tu cuenta social." />
+        )}
+        {sheet?.canReserve && (
+          <Button type="primary" block size="large" onClick={() => void confirmReserve()}>
+            {session?.dni ? 'Confirmar reserva' : 'Reservar'}
+          </Button>
+        )}
+      </Drawer>
 
       <SocialLoginModal
         open={loginOpen}

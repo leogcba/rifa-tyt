@@ -9,3 +9,7 @@ a {
 a:hover {
   color: #1565c0;
 }
+
+.rifa-row-activa td {
+  background: rgba(22, 119, 255, 0.04) !important;
+}

@@ -80,6 +80,36 @@ export type RifaUpdatePayload = {
   premios: string[];
 };
 
+export type SorteadoEntry = {
+  numero: number;
+  sorteadoAt: string;
+  estado: 'ganador' | 'anulado';
+};
+
+export type TiradaSorteoView = {
+  orden: number;
+  tiradaId: string;
+  premioId: string;
+  descripcion: string;
+  ganadorNumero: number | null;
+  ganadorApellido: string | null;
+  ganadorNombre: string | null;
+  sorteadoAt: string | null;
+  sorteados: SorteadoEntry[];
+};
+
+export type SorteoRifaView = {
+  rifaId: string;
+  nombre: string;
+  sorteoDesactivado: boolean;
+  permitirRepetirTirada: boolean;
+  eliminarNumeroAnteriorSorteo: boolean;
+  ganadoresNoReparticipan: boolean;
+  cantidadNumeros: number;
+  paidCount: number;
+  tiradas: TiradaSorteoView[];
+};
+
 export type VendidoSocio = {
   dni: string;
   apellido: string;

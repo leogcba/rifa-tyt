@@ -6,7 +6,9 @@ import {
 import {
   Button,
   Card,
+  Collapse,
   Dropdown,
+  Empty,
   Form,
   Input,
   Modal,
@@ -247,13 +249,15 @@ export function AdminVendidosPage() {
           </Dropdown>
         </Space.Compact>
 
-        {!filtered.length && (
-          <Typography.Paragraph type="secondary">Sin resultados.</Typography.Paragraph>
-        )}
+        {!filtered.length && <Empty description="Sin resultados" />}
 
-        {filtered.map((s) => (
-          <Card key={s.dni} size="small" title={`${s.apellido}, ${s.nombre} · DNI ${s.dni}`}>
-            <Space direction="vertical" style={{ width: '100%' }}>
+        <Collapse
+          accordion={false}
+          items={filtered.map((s) => ({
+            key: s.dni,
+            label: `${s.apellido}, ${s.nombre} · DNI ${s.dni} (${s.numeros.length})`,
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }}>
               {s.numeros.map((n) => (
                 <div
                   key={n.numero}
@@ -322,9 +326,10 @@ export function AdminVendidosPage() {
                   </Space>
                 </div>
               ))}
-            </Space>
-          </Card>
-        ))}
+              </Space>
+            ),
+          }))}
+        />
       </Space>
 
       <Modal

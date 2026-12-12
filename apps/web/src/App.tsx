@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout, Tag } from 'antd';
 import { apiUrl } from './lib/env';
 import { PublicHomePage } from './pages/PublicHomePage';
@@ -14,7 +14,9 @@ import { AdminVendidosPage } from './pages/admin/AdminVendidosPage';
 
 const { Header, Content } = Layout;
 
-export function App() {
+function AppContent() {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
   const [apiStatus, setApiStatus] = useState<string>('…');
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function App() {
         </Tag>
       </Header>
       <Content style={{ padding: '24px 16px' }}>
-        <div style={{ maxWidth: 480, margin: '0 auto' }}>
+        <div style={{ maxWidth: isAdmin ? 920 : 480, margin: '0 auto' }}>
           <Routes>
             <Route path="/" element={<PublicHomePage />} />
             <Route path="/admin" element={<AdminGate />}>
@@ -63,5 +65,13 @@ export function App() {
         </div>
       </Content>
     </Layout>
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="*" element={<AppContent />} />
+    </Routes>
   );
 }

@@ -36,9 +36,14 @@ export function providerConfig(env: Env, provider: OAuthProvider): OAuthProvider
   }
   if (provider === 'apple') {
     const clientId = env.APPLE_CLIENT_ID?.trim();
-    const clientSecret = env.APPLE_CLIENT_SECRET?.trim();
-    if (!clientId || !clientSecret) return null;
-    return { clientId, clientSecret };
+    if (!clientId) return null;
+    const hasStatic = !!env.APPLE_CLIENT_SECRET?.trim();
+    const hasJwt =
+      !!env.APPLE_TEAM_ID?.trim() &&
+      !!env.APPLE_KEY_ID?.trim() &&
+      !!env.APPLE_PRIVATE_KEY?.trim();
+    if (!hasStatic && !hasJwt) return null;
+    return { clientId, clientSecret: env.APPLE_CLIENT_SECRET?.trim() ?? 'jwt' };
   }
   return null;
 }

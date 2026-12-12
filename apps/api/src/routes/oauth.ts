@@ -8,6 +8,13 @@ import {
   microsoftExchangeCode,
   microsoftUserInfo,
 } from '../oauth/microsoft';
+import {
+  appleAuthorizeUrl,
+  appleExchangeCode,
+  appleUserFromIdToken,
+  namesFromApple,
+  type AppleFirstUser,
+} from '../oauth/apple';
 import { consumeOAuthPending, setOAuthPending } from '../oauth/pending-cookie';
 import { upsertCuentaSocialAfterOAuth } from '../services/cuenta-social';
 import { sql } from '../db';
@@ -41,18 +48,48 @@ function redirectWithOAuth(web: string, path: string, params: Record<string, str
   return Response.redirect(url.toString(), 302);
 }
 
+async function readCallback(
+  c: Context<{ Bindings: Env }>,
+  provider: OAuthProvider
+): Promise<{ code?: string; state?: string; error?: string; appleUser?: AppleFirstUser }> {
+  if (provider === 'apple' && c.req.method === 'POST') {
+    const body = await c.req.parseBody();
+    const err = body.error ? String(body.error) : undefined;
+    const userRaw = body.user;
+    let appleUser: AppleFirstUser | undefined;
+    if (typeof userRaw === 'string' && userRaw.trim()) {
+      try {
+        appleUser = JSON.parse(userRaw) as AppleFirstUser;
+      } catch {
+        appleUser = undefined;
+      }
+    }
+    return {
+      code: body.code ? String(body.code) : undefined,
+      state: body.state ? String(body.state) : undefined,
+      error: err,
+      appleUser,
+    };
+  }
+  return {
+    code: c.req.query('code'),
+    state: c.req.query('state'),
+    error: c.req.query('error'),
+  };
+}
+
 async function handleOAuthCallback(c: Context<{ Bindings: Env }>, provider: OAuthProvider) {
   const env = requireEnv(c.env);
   const config = providerConfig(env, provider);
   if (!config) return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: 'provider_disabled' });
 
-  const err = c.req.query('error');
-  if (err) {
-    return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: err });
+  const incoming = await readCallback(c, provider);
+  if (incoming.error) {
+    return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: incoming.error });
   }
 
-  const code = c.req.query('code');
-  const state = c.req.query('state');
+  const code = incoming.code;
+  const state = incoming.state;
   if (!code || !state) {
     return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: 'missing_code' });
   }
@@ -65,41 +102,57 @@ async function handleOAuthCallback(c: Context<{ Bindings: Env }>, provider: OAut
   const redirectUri = callbackUrl(env, c.req.url, provider);
 
   try {
-    let accessToken: string;
+    let sub = '';
+    let email = '';
+    let nombre = '';
+    let apellido = '';
+
     if (provider === 'google') {
-      ({ accessToken } = await googleExchangeCode({
+      const { accessToken } = await googleExchangeCode({
         config,
         redirectUri,
         code,
         codeVerifier: pending.codeVerifier,
-      }));
-    } else if (provider === 'microsoft') {
-      ({ accessToken } = await microsoftExchangeCode(env, {
-        config,
-        redirectUri,
-        code,
-        codeVerifier: pending.codeVerifier,
-      }));
-    } else {
-      return redirectWithOAuth(webBaseUrl(env), pending.returnTo, {
-        oauth: 'error',
-        reason: 'apple_not_implemented',
       });
+      const rawProfile = await googleUserInfo(accessToken);
+      sub = rawProfile.sub;
+      email = rawProfile.email;
+      const fromNames = splitName(rawProfile.name);
+      nombre = rawProfile.given_name || fromNames.nombre || 'Socio';
+      apellido = rawProfile.family_name || fromNames.apellido || '';
+    } else if (provider === 'microsoft') {
+      const { accessToken } = await microsoftExchangeCode(env, {
+        config,
+        redirectUri,
+        code,
+        codeVerifier: pending.codeVerifier,
+      });
+      const rawProfile = await microsoftUserInfo(accessToken);
+      sub = rawProfile.sub;
+      email = rawProfile.email;
+      const fromNames = splitName(rawProfile.name);
+      nombre = rawProfile.given_name || fromNames.nombre || 'Socio';
+      apellido = rawProfile.family_name || fromNames.apellido || '';
+    } else {
+      const { idToken } = await appleExchangeCode({
+        env,
+        clientId: config.clientId,
+        redirectUri,
+        code,
+      });
+      const claims = appleUserFromIdToken(idToken);
+      sub = claims.sub;
+      email = claims.email ?? incoming.appleUser?.email ?? '';
+      if (!email) email = `${claims.sub}@privaterelay.appleid.com`;
+      const fromApple = namesFromApple(incoming.appleUser);
+      nombre = fromApple.nombre || 'Socio';
+      apellido = fromApple.apellido;
     }
-
-    const rawProfile =
-      provider === 'google'
-        ? await googleUserInfo(accessToken)
-        : await microsoftUserInfo(accessToken);
-
-    const fromNames = splitName(rawProfile.name);
-    const nombre = rawProfile.given_name || fromNames.nombre || 'Socio';
-    const apellido = rawProfile.family_name || fromNames.apellido || '';
 
     const query = sql(env.DATABASE_URL);
     const social = await upsertCuentaSocialAfterOAuth(query, provider, {
-      sub: rawProfile.sub,
-      email: rawProfile.email,
+      sub,
+      email,
       nombre,
       apellido,
     });
@@ -134,12 +187,6 @@ export function registerOAuthRoutes(authRoutes: AuthApp) {
       if (!config) {
         return c.json({ error: 'provider_not_configured' }, 503);
       }
-      if (provider === 'apple') {
-        return c.json(
-          { error: 'apple_requires_extra_setup', hint: 'Ver docs/OAUTH.md' },
-          501
-        );
-      }
 
       const returnTo = safeReturnTo(c.req.query('returnTo'), env);
       const context = (c.req.query('context') || 'reserve') as 'reserve' | 'admin' | 'switch';
@@ -150,10 +197,14 @@ export function registerOAuthRoutes(authRoutes: AuthApp) {
       await setOAuthPending(c, { state, codeVerifier, returnTo, context, provider }, env);
 
       const redirectUri = callbackUrl(env, c.req.url, provider);
-      const url =
-        provider === 'google'
-          ? googleAuthorizeUrl({ config, redirectUri, state, codeChallenge })
-          : microsoftAuthorizeUrl(env, { config, redirectUri, state, codeChallenge });
+      let url: string;
+      if (provider === 'google') {
+        url = googleAuthorizeUrl({ config, redirectUri, state, codeChallenge });
+      } else if (provider === 'microsoft') {
+        url = microsoftAuthorizeUrl(env, { config, redirectUri, state, codeChallenge });
+      } else {
+        url = appleAuthorizeUrl({ config, redirectUri, state });
+      }
 
       return c.redirect(url, 302);
     };
@@ -163,5 +214,5 @@ export function registerOAuthRoutes(authRoutes: AuthApp) {
   authRoutes.get('/microsoft/start', startHandler('microsoft'));
   authRoutes.get('/microsoft/callback', (c) => handleOAuthCallback(c, 'microsoft'));
   authRoutes.get('/apple/start', startHandler('apple'));
-  authRoutes.get('/apple/callback', (c) => handleOAuthCallback(c, 'apple'));
+  authRoutes.post('/apple/callback', (c) => handleOAuthCallback(c, 'apple'));
 }

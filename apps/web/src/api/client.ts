@@ -8,6 +8,7 @@ import type {
   RifaDetail,
   RifaListItem,
   RifaUpdatePayload,
+  SorteoRifaView,
   VendidoSocio,
 } from './types';
 
@@ -83,6 +84,12 @@ export async function mockLogin(provider: OAuthProvider, dni?: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provider, dni }),
     })
+  );
+}
+
+export async function fetchSocioPreview(dni: string) {
+  return parseJson<{ found: boolean; apellido?: string; nombre?: string }>(
+    await fetch(apiUrl(`/api/auth/socio-preview/${encodeURIComponent(dni)}`), fetchOpts)
   );
 }
 
@@ -241,6 +248,31 @@ export async function addAdminUsuario(email: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
+    })
+  );
+}
+
+export async function fetchAdminSorteo(rifaId: string) {
+  return parseJson<{ sorteo: SorteoRifaView }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/sorteo`), fetchOpts)
+  );
+}
+
+export async function ejecutarSorteo(rifaId: string, orden: number, repeat: boolean) {
+  return parseJson<{
+    ok: boolean;
+    numero: number;
+    apellido: string;
+    nombre: string;
+    premio: string;
+    sorteadoAt: string;
+    pool: number[];
+  }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/sorteo/tiradas/${orden}`), {
+      ...fetchOpts,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repeat }),
     })
   );
 }

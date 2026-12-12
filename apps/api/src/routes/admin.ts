@@ -21,6 +21,7 @@ import {
   markPagado,
   registroManual,
 } from '../services/vendidos';
+import { executeDraw, fetchSorteoView } from '../services/sorteo';
 
 type Bindings = Env;
 
@@ -134,6 +135,38 @@ adminRoutes.delete('/rifas/:id', async (c) => {
     return c.json({ error: result.error }, status);
   }
   return c.json({ ok: true });
+});
+
+adminRoutes.get('/rifas/:id/sorteo', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const view = await fetchSorteoView(query, c.req.param('id'));
+  if (!view) return c.json({ error: 'not_found' }, 404);
+  return c.json({ sorteo: view });
+});
+
+adminRoutes.post('/rifas/:id/sorteo/tiradas/:orden', async (c) => {
+  const env = requireEnv(c.env);
+  let repeat = false;
+  try {
+    const body = await c.req.json<{ repeat?: boolean }>();
+    repeat = Boolean(body.repeat);
+  } catch {
+  }
+  const orden = Math.floor(Number(c.req.param('orden')));
+  if (!Number.isInteger(orden) || orden < 0) return c.json({ error: 'invalid_orden' }, 400);
+  const query = sql(env.DATABASE_URL);
+  const result = await executeDraw(query, c.req.param('id'), orden, repeat);
+  if (!result.ok) {
+    const status =
+      result.error === 'not_found'
+        ? 404
+        : result.error === 'empty_pool' || result.error === 'already_drawn'
+          ? 409
+          : 400;
+    return c.json({ error: result.error }, status);
+  }
+  return c.json(result);
 });
 
 adminRoutes.get('/rifas/:id/numeros', async (c) => {

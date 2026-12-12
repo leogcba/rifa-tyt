@@ -1,5 +1,8 @@
-import { Alert, Input, Modal, Space, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { AppleOutlined, GoogleOutlined, WindowsOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, Modal, Space, Typography, message } from 'antd';
+import { ApiError } from '../api/client';
+import { useEffect, useState, type ReactNode } from 'react';
+import { fetchSocioPreview } from '../api/client';
 import type { OAuthProvider } from '../api/types';
 
 type Props = {
@@ -11,15 +14,20 @@ type Props = {
   onCancel: () => void;
   onProvider: (provider: OAuthProvider) => Promise<void>;
   onOAuth: (provider: OAuthProvider) => void;
-  onDniStep: (dni: string) => Promise<void>;
+  onDniStep: (dni: string, apellido?: string, nombre?: string) => Promise<void>;
   needsDni: boolean;
   providerLabel?: string;
 };
 
-const PROVIDERS: { id: OAuthProvider; label: string }[] = [
-  { id: 'google', label: 'Google' },
-  { id: 'microsoft', label: 'Microsoft' },
-  { id: 'apple', label: 'Apple' },
+const PROVIDERS: {
+  id: OAuthProvider;
+  label: string;
+  icon: ReactNode;
+  oauthStyle?: React.CSSProperties;
+}[] = [
+  { id: 'google', label: 'Google', icon: <GoogleOutlined />, oauthStyle: { borderColor: '#4285f4', color: '#4285f4' } },
+  { id: 'microsoft', label: 'Microsoft', icon: <WindowsOutlined />, oauthStyle: { borderColor: '#0078d4', color: '#0078d4' } },
+  { id: 'apple', label: 'Apple', icon: <AppleOutlined />, oauthStyle: { borderColor: '#000', color: '#000' } },
 ];
 
 export function SocialLoginModal({
@@ -35,11 +43,18 @@ export function SocialLoginModal({
   needsDni,
   providerLabel,
 }: Props) {
-  const [dni, setDni] = useState('');
+  const [form] = Form.useForm();
+  const [submitting, setSubmitting] = useState(false);
+  const [dniHint, setDniHint] = useState<string | null>(null);
+  const [needsNames, setNeedsNames] = useState(false);
 
   useEffect(() => {
-    if (!open) setDni('');
-  }, [open]);
+    if (!open) {
+      form.resetFields();
+      setDniHint(null);
+      setNeedsNames(false);
+    }
+  }, [open, form]);
 
   const title =
     context === 'admin'
@@ -48,8 +63,55 @@ export function SocialLoginModal({
         ? 'Cambiar usuario'
         : 'Iniciar sesión';
 
+  const onDniBlur = async () => {
+    const dni = String(form.getFieldValue('dni') ?? '').replace(/\D/g, '');
+    if (dni.length < 7) {
+      setDniHint(null);
+      setNeedsNames(false);
+      return;
+    }
+    try {
+      const preview = await fetchSocioPreview(dni);
+      if (preview.found) {
+        form.setFieldsValue({ apellido: preview.apellido, nombre: preview.nombre });
+        setNeedsNames(false);
+        setDniHint('Socio registrado — datos cargados automáticamente.');
+      } else {
+        setNeedsNames(true);
+        setDniHint('Socio nuevo — ingresá apellido y nombre.');
+      }
+    } catch {
+      setNeedsNames(true);
+      setDniHint(null);
+    }
+  };
+
+  const submitDni = async () => {
+    const v = await form.validateFields();
+    const dni = String(v.dni).replace(/\D/g, '');
+    if (!/^\d{7,8}$/.test(dni)) return;
+    setSubmitting(true);
+    try {
+      await onDniStep(dni, v.apellido?.trim(), v.nombre?.trim());
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'name_required') {
+        setNeedsNames(true);
+        message.warning('Completá apellido y nombre.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <Modal open={open} onCancel={onCancel} footer={null} title={title} destroyOnClose>
+    <Modal
+      open={open}
+      onCancel={onCancel}
+      footer={null}
+      title={title}
+      destroyOnClose
+      aria-labelledby="social-login-title"
+    >
       {!needsDni ? (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
           {context === 'admin' && (
@@ -64,73 +126,57 @@ export function SocialLoginModal({
             <Alert type="info" message="Modo desarrollo: también podés usar login simulado." showIcon />
           )}
           {PROVIDERS.filter((p) => oauthEnabled && enabledProviders.includes(p.id)).map((p) => (
-            <button
+            <Button
               key={p.id}
-              type="button"
+              block
+              size="large"
+              icon={p.icon}
               onClick={() => onOAuth(p.id)}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: 8,
-                border: '1px solid #1565c0',
-                background: '#e3f2fd',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
+              style={p.oauthStyle}
             >
               Continuar con {p.label}
-            </button>
+            </Button>
           ))}
           {mockAuth &&
             PROVIDERS.map((p) => (
-            <button
-              key={`mock-${p.id}`}
-              type="button"
-              onClick={() => onProvider(p.id)}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: 8,
-                border: '1px solid #d9d9d9',
-                background: '#fff',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
-            >
-              Simular {p.label} (dev)
-            </button>
-          ))}
+              <Button key={`mock-${p.id}`} block onClick={() => void onProvider(p.id)}>
+                Simular {p.label} (dev)
+              </Button>
+            ))}
         </Space>
       ) : (
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Form form={form} layout="vertical" onFinish={() => void submitDni()}>
           <Typography.Text type="secondary">
             {providerLabel ? `Cuenta ${providerLabel}. ` : ''}
-            Ingresá tu DNI de socio (7 u 8 dígitos).
+            Vinculá tu DNI de socio (7 u 8 dígitos).
           </Typography.Text>
-          <Input
-            inputMode="numeric"
-            maxLength={8}
-            placeholder="DNI"
-            value={dni}
-            onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
-          />
-          <button
-            type="button"
-            onClick={() => onDniStep(dni)}
-            style={{
-              width: '100%',
-              padding: 12,
-              borderRadius: 8,
-              border: 'none',
-              background: '#1565c0',
-              color: '#fff',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+          <Form.Item
+            name="dni"
+            label="DNI"
+            rules={[{ required: true, message: 'Ingresá el DNI' }]}
+            style={{ marginTop: 12 }}
           >
+            <Input inputMode="numeric" maxLength={8} onBlur={() => void onDniBlur()} />
+          </Form.Item>
+          {dniHint && (
+            <Typography.Paragraph type="secondary" style={{ marginTop: -8 }}>
+              {dniHint}
+            </Typography.Paragraph>
+          )}
+          {needsNames && (
+            <>
+              <Form.Item name="apellido" label="Apellido" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item name="nombre" label="Nombre" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+            </>
+          )}
+          <Button type="primary" htmlType="submit" block size="large" loading={submitting}>
             Continuar
-          </button>
-        </Space>
+          </Button>
+        </Form>
       )}
     </Modal>
   );

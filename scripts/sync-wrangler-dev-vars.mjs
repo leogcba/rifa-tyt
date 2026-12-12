@@ -16,6 +16,9 @@ const OPTIONAL_API_KEYS = [
   'MICROSOFT_TENANT_ID',
   'APPLE_CLIENT_ID',
   'APPLE_CLIENT_SECRET',
+  'APPLE_TEAM_ID',
+  'APPLE_KEY_ID',
+  'APPLE_PRIVATE_KEY',
 ];
 
 const { envPath, ok } = loadEnv();
