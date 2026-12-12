@@ -185,6 +185,7 @@ No es “hosting”, pero afecta arquitectura:
 ## 8. Próximo paso (implementación)
 
 1. ~~Monorepo + migraciones~~ (inicial en repo).
-2. OAuth real y sesión en Worker.
-3. Portar flujos del mock-up a `apps/web` (Ant Design, tema claro) consumiendo `/api/*`.
-4. Páginas: build `apps/web/dist`; Worker route `/api/*`.
+2. ~~API pública/admin base + sesión cookie + seed demo (`002_seed_demo.sql`)~~.
+3. ~~Vista pública en `apps/web` (grilla, reserva, premios/precio)~~.
+4. **En curso:** OAuth real; admin completo (editar rifa, vendidos, sorteo, export); paridad con mock-up.
+5. Páginas: build `apps/web/dist`; Worker route `/api/*`.

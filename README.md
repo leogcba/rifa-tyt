@@ -30,7 +30,12 @@ npm install
 npm run db:migrate
 
 # 3) API + front en paralelo
-npm run dev        # API http://127.0.0.1:8787 · Web http://127.0.0.1:5173
+npm run env:sync   # genera apps/api/.dev.vars (MOCK_AUTH=true en local)
+npm run dev        # ver URLs abajo
+
+# Abrí en el navegador la **app web** (no la API):
+#   http://127.0.0.1:5173/   o   http://localhost:5173/
+# API (solo JSON): http://127.0.0.1:8787/api/health
 
 # (opcional) por separado:
 # npm run dev:api

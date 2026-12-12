@@ -9,7 +9,10 @@ export default defineConfig({
   envPrefix: ['VITE_'],
   plugins: [react()],
   server: {
+    /** Escucha en IPv4 para que http://127.0.0.1:5173 y http://localhost:5173 funcionen igual */
+    host: '127.0.0.1',
     port: 5173,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8787',

@@ -3,6 +3,9 @@ import { cors } from 'hono/cors';
 import { isAllowedOrigin } from './cors';
 import { requireEnv, type Env } from './env';
 import { sql } from './db';
+import { authRoutes } from './routes/auth';
+import { publicRoutes } from './routes/public';
+import { adminRoutes } from './routes/admin';
 
 type Bindings = Env;
 
@@ -30,8 +33,13 @@ app.get('/api/health', async (c) => {
 app.get('/api/config/public', (c) => {
   return c.json({
     oauthProviders: ['google', 'microsoft', 'apple'],
+    mockAuth: c.env.MOCK_AUTH === 'true',
   });
 });
+
+app.route('/api/auth', authRoutes);
+app.route('/api/public', publicRoutes);
+app.route('/api/admin', adminRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

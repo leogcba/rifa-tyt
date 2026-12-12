@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout, Tag } from 'antd';
 import { apiUrl } from './lib/env';
-import { AdminHome } from './pages/AdminHome';
-import { PublicHome } from './pages/PublicHome';
+import { PublicHomePage } from './pages/PublicHomePage';
+import { AdminGate } from './pages/admin/AdminGate';
+import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminLandingRedirect } from './pages/admin/AdminLandingRedirect';
+import { AdminRifasPage } from './pages/admin/AdminRifasPage';
+import { AdminVendidosPlaceholder } from './pages/admin/AdminVendidosPlaceholder';
 
 const { Header, Content } = Layout;
 
@@ -14,7 +18,7 @@ export function App() {
     fetch(apiUrl('/api/health'))
       .then((r) => r.json())
       .then((d) => setApiStatus(d.ok ? 'API ok' : 'API error'))
-      .catch(() => setApiStatus('API no alcanzable (¿wrangler dev?)'));
+      .catch(() => setApiStatus('API no alcanzable'));
   }, []);
 
   const apiOk = apiStatus === 'API ok';
@@ -40,8 +44,15 @@ export function App() {
       <Content style={{ padding: '24px 16px' }}>
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
           <Routes>
-            <Route path="/" element={<PublicHome />} />
-            <Route path="/admin/*" element={<AdminHome />} />
+            <Route path="/" element={<PublicHomePage />} />
+            <Route path="/admin" element={<AdminGate />}>
+              <Route element={<AdminLayout />}>
+                <Route index element={<AdminLandingRedirect />} />
+                <Route path="rifas" element={<AdminRifasPage />} />
+                <Route path="vendidos" element={<AdminVendidosPlaceholder />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </Content>

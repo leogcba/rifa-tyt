@@ -34,6 +34,9 @@ if (missing.length) {
   process.exit(1);
 }
 
+lines.push('MOCK_AUTH="true"');
+lines.push('PUBLIC_WEB_URL="http://127.0.0.1:5173"');
+
 const outPath = resolve(getRootDir(), 'apps/api/.dev.vars');
 writeFileSync(outPath, `${lines.join('\n')}\n`, 'utf8');
 console.log(`Generado ${outPath} desde .env`);

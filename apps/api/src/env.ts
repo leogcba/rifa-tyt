@@ -4,6 +4,8 @@ export type Env = {
   SESSION_SECRET: string;
   /** Origen del front en producción (p. ej. https://rifa-tyt.pages.dev), para CORS. */
   PUBLIC_WEB_URL?: string;
+  /** `true` habilita POST /api/auth/mock-login (solo desarrollo). */
+  MOCK_AUTH?: string;
 };
 
 export function requireEnv(env: Env): Env {
