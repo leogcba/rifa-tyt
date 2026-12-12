@@ -63,7 +63,8 @@ El workflow **no** redefine secretos en cada deploy; Wrangler conserva los ya co
 
 ### 4. Pages
 
-- Primera vez: el workflow `pages deploy --project-name=rifa-tyt` crea el proyecto si no existe.
+- Primera vez: el workflow ejecuta `wrangler pages project create rifa-tyt` si el proyecto no existe, luego `pages deploy`.
+- Alternativa manual: **Workers & Pages → Pages → Create** → nombre `rifa-tyt` → **Direct Upload** (no hace falta conectar Git).
 - Custom domain: Pages → proyecto → Custom domains.
 
 ### 5. GitHub — secrets y variables
@@ -78,9 +79,19 @@ El workflow **no** redefine secretos en cada deploy; Wrangler conserva los ya co
 
 | Nombre | Tipo | Uso |
 |--------|------|-----|
-| `CLOUDFLARE_PAGES_PROJECT_NAME` | Variable | Opcional; default `rifa-tyt` |
+| `VITE_API_URL` | Variable | Opcional; URL del Worker (default en workflow: `https://rifa-tyt-api.leog-cba.workers.dev`) |
 
 > **Importante:** `DATABASE_URL` en GitHub solo lo usa el job de migraciones. El Worker sigue usando el secret `DATABASE_URL` configurado en Cloudflare para runtime.
+
+### Front (Pages) + API (Worker) — opción A
+
+El build del front se hace en **GitHub Actions**, no en el panel de Pages. Por eso `VITE_API_URL` se define en el job **Build frontend** (variable de repo o default en `deploy.yml`). Esa URL queda **embebida** en el JS estático.
+
+- **API:** `https://rifa-tyt-api.leog-cba.workers.dev`
+- **Web:** `https://rifa-tyt.pages.dev` → llama a la API vía `VITE_API_URL`
+- **CORS:** el Worker permite `*.rifa-tyt.pages.dev`, localhost y `PUBLIC_WEB_URL` en `apps/api/wrangler.toml`
+
+Tras cambiar `VITE_API_URL`, hace falta un **nuevo deploy** (push a `main`).
 
 ---
 
@@ -119,7 +130,7 @@ Configurar client id/secret como **Wrangler secrets** cuando se implemente auth.
 | Migrate falla | `DATABASE_URL` en GitHub; IP allowlist Neon (suelen permitir GitHub Actions). |
 | **Pages deploy falla** (exit code 1) | Token con permiso **Cloudflare Pages → Edit**; `CLOUDFLARE_ACCOUNT_ID` correcto; job **Verify build output** muestra `dist/`; log completo del step (ahora usa `npx wrangler` desde `apps/web`). |
 | Worker 503 / db down | Secret `DATABASE_URL` en Cloudflare Worker; usar URL **pooled**. |
-| Front sin API | Ruta `tudominio.org/api/*` al worker; o `VITE_API_URL` en Pages hacia `*.workers.dev`. |
+| Front sin API / CORS | Verificar `VITE_API_URL` en el build (barra superior del sitio: “API ok”); redeploy web + worker; CORS en `apps/api/src/cors.ts`. |
 | Build OK, 404 en `/admin` | `_redirects` en `apps/web/public` (SPA). |
 
 ---
