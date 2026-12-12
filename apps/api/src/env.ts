@@ -2,6 +2,8 @@ export type Env = {
   DATABASE_URL: string;
   SUPER_ADMIN_EMAIL: string;
   SESSION_SECRET: string;
+  /** Origen del front en producción (p. ej. https://rifa-tyt.pages.dev), para CORS. */
+  PUBLIC_WEB_URL?: string;
 };
 
 export function requireEnv(env: Env): Env {

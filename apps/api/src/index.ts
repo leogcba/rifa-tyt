@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { isAllowedOrigin } from './cors';
 import { requireEnv, type Env } from './env';
 import { sql } from './db';
 
@@ -7,13 +8,13 @@ type Bindings = Env;
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-app.use(
-  '*',
-  cors({
-    origin: (origin) => origin ?? '*',
+app.use('*', async (c, next) => {
+  const corsMiddleware = cors({
+    origin: (origin) => isAllowedOrigin(origin, c.env),
     credentials: true,
-  })
-);
+  });
+  return corsMiddleware(c, next);
+});
 
 app.get('/api/health', async (c) => {
   const env = requireEnv(c.env);

@@ -13,3 +13,6 @@ compatibility_flags = ["nodejs_compat"]
 # wrangler secret put DATABASE_URL
 # wrangler secret put SESSION_SECRET
 # wrangler secret put SUPER_ADMIN_EMAIL
+
+[vars]
+PUBLIC_WEB_URL = "https://rifa-tyt.pages.dev"
