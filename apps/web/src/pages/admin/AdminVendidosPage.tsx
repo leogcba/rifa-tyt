@@ -181,18 +181,16 @@ export function AdminVendidosPage() {
   };
 
   const filterMenu = {
+    selectable: true,
+    selectedKeys: statusFilter ? [statusFilter] : [],
     items: [
-      {
-        key: 'reservado',
-        label: 'Reservados',
-        onClick: () => setStatusFilter((f) => (f === 'reservado' ? null : 'reservado')),
-      },
-      {
-        key: 'pagado',
-        label: 'Pagados',
-        onClick: () => setStatusFilter((f) => (f === 'pagado' ? null : 'pagado')),
-      },
+      { key: 'reservado', label: 'Reservados' },
+      { key: 'pagado', label: 'Pagados' },
     ],
+    onClick: ({ key }: { key: string }) => {
+      const k = key as 'reservado' | 'pagado';
+      setStatusFilter((f) => (f === k ? null : k));
+    },
   };
 
   const moreMenu = {
