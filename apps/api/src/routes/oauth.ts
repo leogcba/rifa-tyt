@@ -57,7 +57,7 @@ async function handleOAuthCallback(c: Context<{ Bindings: Env }>, provider: OAut
     return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: 'missing_code' });
   }
 
-  const pending = await consumeOAuthPending(c, env.SESSION_SECRET);
+  const pending = await consumeOAuthPending(c, env);
   if (!pending || pending.state !== state || pending.provider !== provider) {
     return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: 'invalid_state' });
   }
@@ -114,7 +114,7 @@ async function handleOAuthCallback(c: Context<{ Bindings: Env }>, provider: OAut
         nombre: social.nombre,
         dni: social.dni,
       },
-      env.SESSION_SECRET
+      env
     );
 
     const params: Record<string, string> = { oauth: 'ok' };
@@ -147,11 +147,7 @@ export function registerOAuthRoutes(authRoutes: AuthApp) {
       const codeVerifier = randomUrlSafe(48);
       const codeChallenge = await pkceChallenge(codeVerifier);
 
-      await setOAuthPending(
-        c,
-        { state, codeVerifier, returnTo, context, provider },
-        env.SESSION_SECRET
-      );
+      await setOAuthPending(c, { state, codeVerifier, returnTo, context, provider }, env);
 
       const redirectUri = callbackUrl(env, c.req.url, provider);
       const url =

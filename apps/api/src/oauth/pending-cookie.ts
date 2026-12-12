@@ -1,6 +1,8 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Context } from 'hono';
 import { createHmacToken, parseHmacToken } from '../lib/hmac-token';
+import { cookiePolicy } from '../lib/cookie-policy';
+import type { Env } from '../env';
 import type { OAuthProvider } from '../session';
 
 export const OAUTH_PENDING_COOKIE = 'oauth_pending';
@@ -18,22 +20,23 @@ export type OAuthPendingPayload = {
 export async function setOAuthPending(
   c: Context,
   data: Omit<OAuthPendingPayload, 'exp'>,
-  secret: string
+  env: Env
 ) {
-  const token = await createHmacToken({ ...data, exp: Date.now() + TTL_MS }, secret);
-  const secure = new URL(c.req.url).protocol === 'https:';
+  const token = await createHmacToken({ ...data, exp: Date.now() + TTL_MS }, env.SESSION_SECRET);
+  const policy = cookiePolicy(c, env);
   setCookie(c, OAUTH_PENDING_COOKIE, token, {
     httpOnly: true,
-    secure,
-    sameSite: 'Lax',
+    secure: policy.secure,
+    sameSite: policy.sameSite,
     path: '/',
     maxAge: TTL_MS / 1000,
   });
 }
 
-export async function consumeOAuthPending(c: Context, secret: string): Promise<OAuthPendingPayload | null> {
+export async function consumeOAuthPending(c: Context, env: Env): Promise<OAuthPendingPayload | null> {
   const raw = getCookie(c, OAUTH_PENDING_COOKIE);
-  deleteCookie(c, OAUTH_PENDING_COOKIE, { path: '/' });
+  const policy = cookiePolicy(c, env);
+  deleteCookie(c, OAUTH_PENDING_COOKIE, { path: '/', secure: policy.secure, sameSite: policy.sameSite });
   if (!raw) return null;
-  return parseHmacToken<OAuthPendingPayload>(raw, secret);
+  return parseHmacToken<OAuthPendingPayload>(raw, env.SESSION_SECRET);
 }

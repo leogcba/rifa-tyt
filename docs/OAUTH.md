@@ -21,6 +21,12 @@ Flujo **authorization code + PKCE** en el Worker (`apps/api`). Tras el login, la
 
 El usuario vuelve al sitio en `PUBLIC_WEB_URL` (ej. Pages).
 
+### Cookies entre Pages y Workers (importante)
+
+Si el front y la API están en **distinto origen** (ej. `*.pages.dev` y `*.workers.dev`), la sesión usa `SameSite=None; Secure` para que el navegador envíe la cookie en las llamadas `fetch` del front a la API.
+
+`PUBLIC_WEB_URL` en el Worker debe ser **exactamente** la URL del sitio (sin barra final), igual que la que usás en CORS.
+
 ## Variables de entorno
 
 En `.env` (raíz) y secretos del Worker en producción:

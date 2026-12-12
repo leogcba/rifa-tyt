@@ -32,7 +32,8 @@ authRoutes.get('/session', async (c) => {
 });
 
 authRoutes.post('/logout', async (c) => {
-  clearSessionCookie(c);
+  const env = requireEnv(c.env);
+  clearSessionCookie(c, env);
   return c.json({ ok: true });
 });
 
@@ -87,7 +88,7 @@ authRoutes.post('/mock-login', async (c) => {
     dni
       ? { email, provider, providerSub, dni, apellido, nombre }
       : { email, provider, providerSub, apellido, nombre },
-    env.SESSION_SECRET
+    env
   );
   return c.json({
     ok: true,
@@ -120,7 +121,7 @@ authRoutes.post('/complete-dni', async (c) => {
   }
 
   const { exp: _exp, ...base } = session;
-  await setSessionCookie(c, { ...base, dni, apellido, nombre }, env.SESSION_SECRET);
+  await setSessionCookie(c, { ...base, dni, apellido, nombre }, env);
   return c.json({
     ok: true,
     session: { email: session.email, provider: session.provider, dni, apellido, nombre },

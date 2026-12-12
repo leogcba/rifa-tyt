@@ -1,6 +1,8 @@
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Context } from 'hono';
 import { createHmacToken, parseHmacToken } from './lib/hmac-token';
+import { cookiePolicy } from './lib/cookie-policy';
+import type { Env } from './env';
 
 export const SESSION_COOKIE = 'rifa_session';
 
@@ -37,18 +39,23 @@ export async function getSession(c: Context, secret: string): Promise<SessionPay
   return parseSessionToken(raw, secret);
 }
 
-export async function setSessionCookie(c: Context, payload: Omit<SessionPayload, 'exp'>, secret: string) {
-  const token = await createSessionToken(payload, secret);
-  const secure = new URL(c.req.url).protocol === 'https:';
+export async function setSessionCookie(c: Context, payload: Omit<SessionPayload, 'exp'>, env: Env) {
+  const token = await createSessionToken(payload, env.SESSION_SECRET);
+  const policy = cookiePolicy(c, env);
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
-    secure,
-    sameSite: 'Lax',
+    secure: policy.secure,
+    sameSite: policy.sameSite,
     path: '/',
     maxAge: TTL_MS / 1000,
   });
 }
 
-export function clearSessionCookie(c: Context) {
-  deleteCookie(c, SESSION_COOKIE, { path: '/' });
+export function clearSessionCookie(c: Context, env: Env) {
+  const policy = cookiePolicy(c, env);
+  deleteCookie(c, SESSION_COOKIE, {
+    path: '/',
+    secure: policy.secure,
+    sameSite: policy.sameSite,
+  });
 }
