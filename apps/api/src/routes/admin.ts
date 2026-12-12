@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requireEnv, type Env } from '../env';
 import { sql } from '../db';
+import { normalizeDni, validateDni } from '../lib/dni';
 import { normalizeEmail } from '../lib/email';
 import { requireAdmin, type SessionVars } from '../middleware/admin';
 import { requireSuperAdmin } from '../middleware/super-admin';
@@ -224,8 +225,8 @@ adminRoutes.post('/rifas/:rifaId/numeros/:n/cancelar-reserva', async (c) => {
 
 adminRoutes.get('/socios/:dni', async (c) => {
   const env = requireEnv(c.env);
-  const dni = c.req.param('dni').replace(/\D/g, '');
-  if (dni.length < 7 || dni.length > 8) return c.json({ error: 'invalid_dni' }, 400);
+  const dni = normalizeDni(c.req.param('dni'));
+  if (!validateDni(dni)) return c.json({ error: 'invalid_dni' }, 400);
   const query = sql(env.DATABASE_URL);
   const result = await lookupSocio(query, dni);
   return c.json(
@@ -243,8 +244,8 @@ adminRoutes.post('/rifas/:id/registro-manual', async (c) => {
     nombre?: string;
     numeros?: number[];
   }>();
-  const dni = String(body.dni ?? '').replace(/\D/g, '');
-  if (dni.length < 7 || dni.length > 8) return c.json({ error: 'invalid_dni' }, 400);
+  const dni = normalizeDni(String(body.dni ?? ''));
+  if (!validateDni(dni)) return c.json({ error: 'invalid_dni' }, 400);
   const query = sql(env.DATABASE_URL);
   const result = await registroManual(query, c.req.param('id'), {
     dni,

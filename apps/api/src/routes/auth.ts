@@ -3,6 +3,7 @@ import { requireEnv, type Env } from '../env';
 import { clearSessionCookie, getSession, setSessionCookie, type OAuthProvider } from '../session';
 import { sql } from '../db';
 import { normalizeEmail } from '../lib/email';
+import { normalizeDni, validateDni } from '../lib/dni';
 import { linkDniToCuentaSocial } from '../services/cuenta-social';
 import { registerOAuthRoutes } from './oauth';
 
@@ -16,10 +17,6 @@ const MOCK_PROFILES: Record<
   microsoft: { email: 'admin@tyt.org', nombre: 'Carlos', apellido: 'Administrador' },
   apple: { email: 'socio@icloud.com', nombre: 'Ana', apellido: 'Rodríguez' },
 };
-
-function validateDni(dni: string): boolean {
-  return /^\d{7,8}$/.test(dni);
-}
 
 export const authRoutes = new Hono<{ Bindings: Bindings }>();
 
@@ -35,7 +32,7 @@ authRoutes.get('/socio-preview/:dni', async (c) => {
   const env = requireEnv(c.env);
   const session = await getSession(c, env.SESSION_SECRET);
   if (!session) return c.json({ error: 'unauthorized' }, 401);
-  const dni = c.req.param('dni').replace(/\D/g, '');
+  const dni = normalizeDni(c.req.param('dni'));
   if (!validateDni(dni)) return c.json({ error: 'invalid_dni' }, 400);
   const query = sql(env.DATABASE_URL);
   const rows = await query`SELECT apellido, nombre FROM socio WHERE dni = ${dni} LIMIT 1`;
@@ -68,7 +65,7 @@ authRoutes.post('/mock-login', async (c) => {
 
   const profile = MOCK_PROFILES[provider];
   const email = normalizeEmail(profile.email);
-  let dni = body.dni?.replace(/\D/g, '') ?? '';
+  let dni = body.dni ? normalizeDni(body.dni) : '';
   let apellido = profile.apellido;
   let nombre = profile.nombre;
 
@@ -121,7 +118,7 @@ authRoutes.post('/complete-dni', async (c) => {
   if (!providerSub) return c.json({ error: 'invalid_session' }, 400);
 
   const body = await c.req.json<{ dni?: string; apellido?: string; nombre?: string }>();
-  const dni = body.dni?.replace(/\D/g, '') ?? '';
+  const dni = normalizeDni(String(body.dni ?? ''));
   if (!validateDni(dni)) return c.json({ error: 'invalid_dni' }, 400);
 
   let apellido = (body.apellido || session.apellido || '').trim();

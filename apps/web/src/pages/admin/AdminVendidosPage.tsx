@@ -39,6 +39,7 @@ import {
   patchManualRegistro,
   patchMarcarPagado,
 } from '../../lib/patchVendidos';
+import { dniFormRules, dniInputProps, isValidDni, normalizeDniInput } from '../../lib/dni';
 import { matchesVendidosSearch } from '../../lib/textSearch';
 
 function formatWhen(iso: string | null) {
@@ -120,8 +121,8 @@ export function AdminVendidosPage() {
   };
 
   const onDniBlur = async () => {
-    const dni = String(manualForm.getFieldValue('dni') ?? '').replace(/\D/g, '');
-    if (dni.length < 7) {
+    const dni = normalizeDniInput(String(manualForm.getFieldValue('dni') ?? ''));
+    if (!isValidDni(dni)) {
       setDniHint(null);
       return;
     }
@@ -146,7 +147,11 @@ export function AdminVendidosPage() {
   const submitManual = async () => {
     if (!rifaId) return;
     const v = await manualForm.validateFields();
-    const dni = String(v.dni).replace(/\D/g, '');
+    const dni = normalizeDniInput(String(v.dni));
+    if (!isValidDni(dni)) {
+      message.error('El DNI debe tener 7 u 8 dígitos');
+      return;
+    }
     if (!selected.size) {
       message.error('Seleccioná al menos un número.');
       return;
@@ -385,12 +390,8 @@ export function AdminVendidosPage() {
         destroyOnClose
       >
         <Form form={manualForm} layout="vertical">
-          <Form.Item
-            name="dni"
-            label="DNI"
-            rules={[{ required: true, message: 'Ingresá el DNI' }]}
-          >
-            <Input inputMode="numeric" onBlur={() => void onDniBlur()} />
+          <Form.Item name="dni" label="DNI" rules={dniFormRules} normalize={normalizeDniInput}>
+            <Input {...dniInputProps} onBlur={() => void onDniBlur()} />
           </Form.Item>
           {dniHint && (
             <Typography.Paragraph type="secondary" style={{ marginTop: -12 }}>

@@ -12,6 +12,7 @@ import {
   startOAuthLogin,
 } from '../api/client';
 import { consumeOAuthReturn } from '../lib/oauthReturn';
+import { isValidDni } from '../lib/dni';
 import {
   patchAfterLogout,
   patchAfterReserve,
@@ -205,8 +206,8 @@ export function PublicHomePage() {
   };
 
   const onDniStep = async (dni: string, apellido?: string, nombre?: string) => {
-    if (!/^\d{7,8}$/.test(dni)) {
-      message.warning('DNI inválido');
+    if (!isValidDni(dni)) {
+      message.warning('El DNI debe tener 7 u 8 dígitos');
       return;
     }
     try {

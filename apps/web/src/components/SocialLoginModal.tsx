@@ -3,6 +3,7 @@ import { Alert, Button, Form, Input, Modal, Space, Typography, message } from 'a
 import { ApiError } from '../api/client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { fetchSocioPreview } from '../api/client';
+import { dniFormRules, dniInputProps, isValidDni, normalizeDniInput } from '../lib/dni';
 import type { OAuthProvider } from '../api/types';
 
 type Props = {
@@ -64,8 +65,8 @@ export function SocialLoginModal({
         : 'Iniciar sesión';
 
   const onDniBlur = async () => {
-    const dni = String(form.getFieldValue('dni') ?? '').replace(/\D/g, '');
-    if (dni.length < 7) {
+    const dni = normalizeDniInput(String(form.getFieldValue('dni') ?? ''));
+    if (!isValidDni(dni)) {
       setDniHint(null);
       setNeedsNames(false);
       return;
@@ -88,8 +89,7 @@ export function SocialLoginModal({
 
   const submitDni = async () => {
     const v = await form.validateFields();
-    const dni = String(v.dni).replace(/\D/g, '');
-    if (!/^\d{7,8}$/.test(dni)) return;
+    const dni = normalizeDniInput(String(v.dni));
     setSubmitting(true);
     try {
       await onDniStep(dni, v.apellido?.trim(), v.nombre?.trim());
@@ -153,10 +153,11 @@ export function SocialLoginModal({
           <Form.Item
             name="dni"
             label="DNI"
-            rules={[{ required: true, message: 'Ingresá el DNI' }]}
+            rules={dniFormRules}
+            normalize={normalizeDniInput}
             style={{ marginTop: 12 }}
           >
-            <Input inputMode="numeric" maxLength={8} onBlur={() => void onDniBlur()} />
+            <Input {...dniInputProps} onBlur={() => void onDniBlur()} />
           </Form.Item>
           {dniHint && (
             <Typography.Paragraph type="secondary" style={{ marginTop: -8 }}>
