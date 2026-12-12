@@ -9,7 +9,9 @@ import {
   logout,
   mockLogin,
   reservarNumero,
+  startOAuthLogin,
 } from '../api/client';
+import { consumeOAuthReturn } from '../lib/oauthReturn';
 import type { EstadoNumero, OAuthProvider, PublicHomeResponse, PublicSession } from '../api/types';
 import { NumberGrid } from '../components/NumberGrid';
 import { SocialLoginModal } from '../components/SocialLoginModal';
@@ -27,6 +29,8 @@ export function PublicHomePage() {
   const [data, setData] = useState<PublicHomeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [mockAuth, setMockAuth] = useState(false);
+  const [oauthEnabled, setOauthEnabled] = useState(false);
+  const [enabledProviders, setEnabledProviders] = useState<OAuthProvider[]>([]);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginContext, setLoginContext] = useState<'reserve' | 'switch'>('reserve');
   const [needsDni, setNeedsDni] = useState(false);
@@ -49,8 +53,26 @@ export function PublicHomePage() {
   }, []);
 
   useEffect(() => {
-    fetchPublicConfig().then((c) => setMockAuth(c.mockAuth));
-    reload();
+    fetchPublicConfig().then((c) => {
+      setMockAuth(c.mockAuth);
+      setOauthEnabled(c.oauthEnabled);
+      setEnabledProviders(c.oauthProviders);
+    });
+    const ret = consumeOAuthReturn();
+    if (ret?.ok) {
+      reload().then(() => {
+        if (ret.needsDni) {
+          setLoginOpen(true);
+          setNeedsDni(true);
+        } else {
+          message.success('Sesión iniciada');
+        }
+      });
+    } else if (ret?.error) {
+      message.error(`Login: ${ret.error}`);
+    } else {
+      reload();
+    }
   }, [reload]);
 
   const session = data?.session ?? null;
@@ -140,6 +162,10 @@ export function PublicHomePage() {
         if (e instanceof ApiError) message.error(e.code);
       }
     }
+  };
+
+  const onOAuth = (provider: OAuthProvider) => {
+    startOAuthLogin(provider, { context: loginContext, returnTo: '/' });
   };
 
   const onProvider = async (provider: OAuthProvider) => {
@@ -300,6 +326,8 @@ export function PublicHomePage() {
       <SocialLoginModal
         open={loginOpen}
         mockAuth={mockAuth}
+        oauthEnabled={oauthEnabled}
+        enabledProviders={enabledProviders}
         context={loginContext}
         needsDni={needsDni}
         providerLabel={pendingProvider ?? undefined}
@@ -308,6 +336,7 @@ export function PublicHomePage() {
           setPendingNum(null);
         }}
         onProvider={onProvider}
+        onOAuth={onOAuth}
         onDniStep={onDniStep}
       />
     </>

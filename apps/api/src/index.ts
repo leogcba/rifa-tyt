@@ -6,6 +6,7 @@ import { sql } from './db';
 import { authRoutes } from './routes/auth';
 import { publicRoutes } from './routes/public';
 import { adminRoutes } from './routes/admin';
+import { enabledProviders } from './oauth/config';
 
 type Bindings = Env;
 
@@ -31,9 +32,11 @@ app.get('/api/health', async (c) => {
 });
 
 app.get('/api/config/public', (c) => {
+  const oauthProviders = enabledProviders(c.env);
   return c.json({
-    oauthProviders: ['google', 'microsoft', 'apple'],
+    oauthProviders,
     mockAuth: c.env.MOCK_AUTH === 'true',
+    oauthEnabled: oauthProviders.length > 0,
   });
 });
 

@@ -7,6 +7,16 @@ import { resolve } from 'node:path';
 import { loadEnv, getRootDir } from './load-env.mjs';
 
 const API_KEYS = ['DATABASE_URL', 'SUPER_ADMIN_EMAIL', 'SESSION_SECRET'];
+const OPTIONAL_API_KEYS = [
+  'OAUTH_REDIRECT_BASE_URL',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'MICROSOFT_CLIENT_ID',
+  'MICROSOFT_CLIENT_SECRET',
+  'MICROSOFT_TENANT_ID',
+  'APPLE_CLIENT_ID',
+  'APPLE_CLIENT_SECRET',
+];
 
 const { envPath, ok } = loadEnv();
 
@@ -34,8 +44,19 @@ if (missing.length) {
   process.exit(1);
 }
 
+for (const key of OPTIONAL_API_KEYS) {
+  const value = process.env[key];
+  if (value && String(value).trim()) {
+    const escaped = String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    lines.push(`${key}="${escaped}"`);
+  }
+}
+
 lines.push('MOCK_AUTH="true"');
 lines.push('PUBLIC_WEB_URL="http://127.0.0.1:5173"');
+if (!process.env.OAUTH_REDIRECT_BASE_URL?.trim()) {
+  lines.push('OAUTH_REDIRECT_BASE_URL="http://127.0.0.1:8787"');
+}
 
 const outPath = resolve(getRootDir(), 'apps/api/.dev.vars');
 writeFileSync(outPath, `${lines.join('\n')}\n`, 'utf8');

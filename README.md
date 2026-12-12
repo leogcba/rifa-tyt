@@ -36,6 +36,8 @@ npm run dev        # ver URLs abajo
 # Abrí en el navegador la **app web** (no la API):
 #   http://127.0.0.1:5173/   o   http://localhost:5173/
 # API (solo JSON): http://127.0.0.1:8787/api/health
+#
+# OAuth: ver docs/OAUTH.md — en local conviene VITE_API_URL=http://127.0.0.1:8787 en .env
 
 # (opcional) por separado:
 # npm run dev:api

@@ -3,6 +3,8 @@ import { requireEnv, type Env } from '../env';
 import { clearSessionCookie, getSession, setSessionCookie, type OAuthProvider } from '../session';
 import { sql } from '../db';
 import { normalizeEmail } from '../lib/email';
+import { linkDniToCuentaSocial } from '../services/cuenta-social';
+import { registerOAuthRoutes } from './oauth';
 
 type Bindings = Env;
 
@@ -79,11 +81,12 @@ authRoutes.post('/mock-login', async (c) => {
     `;
   }
 
+  const providerSub = `mock-${provider}`;
   await setSessionCookie(
     c,
     dni
-      ? { email, provider, dni, apellido, nombre }
-      : { email, provider, apellido, nombre },
+      ? { email, provider, providerSub, dni, apellido, nombre }
+      : { email, provider, providerSub, apellido, nombre },
     env.SESSION_SECRET
   );
   return c.json({
@@ -94,10 +97,11 @@ authRoutes.post('/mock-login', async (c) => {
 
 authRoutes.post('/complete-dni', async (c) => {
   const env = requireEnv(c.env);
-  if (c.env.MOCK_AUTH !== 'true') return c.json({ error: 'mock_auth_disabled' }, 403);
-
   const session = await getSession(c, env.SESSION_SECRET);
   if (!session) return c.json({ error: 'unauthorized' }, 401);
+
+  const providerSub = session.providerSub;
+  if (!providerSub) return c.json({ error: 'invalid_session' }, 400);
 
   const body = await c.req.json<{ dni?: string; apellido?: string; nombre?: string }>();
   const dni = body.dni?.replace(/\D/g, '') ?? '';
@@ -106,26 +110,21 @@ authRoutes.post('/complete-dni', async (c) => {
   let apellido = (body.apellido || session.apellido || '').trim();
   let nombre = (body.nombre || session.nombre || '').trim();
   const query = sql(env.DATABASE_URL);
-  const socios = await query`SELECT apellido, nombre FROM socio WHERE dni = ${dni}`;
-  if (socios.length) {
-    const s = socios[0] as { apellido: string; nombre: string };
-    apellido = s.apellido;
-    nombre = s.nombre;
-  } else {
-    if (!apellido || !nombre) return c.json({ error: 'name_required' }, 400);
-    await query`
-      INSERT INTO socio (dni, apellido, nombre) VALUES (${dni}, ${apellido}, ${nombre})
-    `;
-  }
 
-  await query`
-    INSERT INTO cuenta_social (proveedor, email, proveedor_sub, socio_dni, nombre_perfil, apellido_perfil)
-    VALUES (${session.provider}, ${normalizeEmail(session.email)}, ${`mock-${session.provider}`}, ${dni}, ${nombre}, ${apellido})
-    ON CONFLICT (proveedor, proveedor_sub) DO UPDATE SET
-      socio_dni = EXCLUDED.socio_dni, updated_at = now()
-  `;
+  await linkDniToCuentaSocial(query, session.provider, providerSub, dni, apellido, nombre);
+
+  const socios = await query`SELECT apellido, nombre FROM socio WHERE dni = ${dni} LIMIT 1`;
+  if (socios.length) {
+    apellido = String(socios[0].apellido);
+    nombre = String(socios[0].nombre);
+  }
 
   const { exp: _exp, ...base } = session;
   await setSessionCookie(c, { ...base, dni, apellido, nombre }, env.SESSION_SECRET);
-  return c.json({ ok: true, session: { email: session.email, provider: session.provider, dni, apellido, nombre } });
+  return c.json({
+    ok: true,
+    session: { email: session.email, provider: session.provider, dni, apellido, nombre },
+  });
 });
+
+registerOAuthRoutes(authRoutes);

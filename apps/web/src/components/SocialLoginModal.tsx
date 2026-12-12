@@ -5,9 +5,12 @@ import type { OAuthProvider } from '../api/types';
 type Props = {
   open: boolean;
   mockAuth: boolean;
+  oauthEnabled: boolean;
+  enabledProviders: OAuthProvider[];
   context: 'reserve' | 'admin' | 'switch';
   onCancel: () => void;
   onProvider: (provider: OAuthProvider) => Promise<void>;
+  onOAuth: (provider: OAuthProvider) => void;
   onDniStep: (dni: string) => Promise<void>;
   needsDni: boolean;
   providerLabel?: string;
@@ -22,9 +25,12 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
 export function SocialLoginModal({
   open,
   mockAuth,
+  oauthEnabled,
+  enabledProviders,
   context,
   onCancel,
   onProvider,
+  onOAuth,
   onDniStep,
   needsDni,
   providerLabel,
@@ -51,12 +57,34 @@ export function SocialLoginModal({
               Usá una cuenta habilitada como administrador.
             </Typography.Paragraph>
           )}
-          {!mockAuth && (
-            <Alert type="info" message="OAuth real pendiente de implementación." showIcon />
+          {!oauthEnabled && !mockAuth && (
+            <Alert type="warning" message="OAuth no configurado en el servidor." showIcon />
           )}
-          {PROVIDERS.map((p) => (
+          {mockAuth && (
+            <Alert type="info" message="Modo desarrollo: también podés usar login simulado." showIcon />
+          )}
+          {PROVIDERS.filter((p) => oauthEnabled && enabledProviders.includes(p.id)).map((p) => (
             <button
               key={p.id}
+              type="button"
+              onClick={() => onOAuth(p.id)}
+              style={{
+                width: '100%',
+                padding: '12px 14px',
+                borderRadius: 8,
+                border: '1px solid #1565c0',
+                background: '#e3f2fd',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              Continuar con {p.label}
+            </button>
+          ))}
+          {mockAuth &&
+            PROVIDERS.map((p) => (
+            <button
+              key={`mock-${p.id}`}
               type="button"
               onClick={() => onProvider(p.id)}
               style={{
@@ -69,7 +97,7 @@ export function SocialLoginModal({
                 fontWeight: 600,
               }}
             >
-              Continuar con {p.label}
+              Simular {p.label} (dev)
             </button>
           ))}
         </Space>

@@ -6,6 +6,15 @@ export type Env = {
   PUBLIC_WEB_URL?: string;
   /** `true` habilita POST /api/auth/mock-login (solo desarrollo). */
   MOCK_AUTH?: string;
+  /** Origen público del Worker para redirect_uri OAuth (ej. https://….workers.dev). */
+  OAUTH_REDIRECT_BASE_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  MICROSOFT_CLIENT_ID?: string;
+  MICROSOFT_CLIENT_SECRET?: string;
+  MICROSOFT_TENANT_ID?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_CLIENT_SECRET?: string;
 };
 
 export function requireEnv(env: Env): Env {

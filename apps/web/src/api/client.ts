@@ -1,4 +1,4 @@
-import { apiUrl } from '../lib/env';
+import { apiUrl, oauthApiUrl } from '../lib/env';
 import type {
   NumeroDetalle,
   OAuthProvider,
@@ -27,9 +27,23 @@ export class ApiError extends Error {
 const fetchOpts: RequestInit = { credentials: 'include' };
 
 export async function fetchPublicConfig() {
-  return parseJson<{ oauthProviders: OAuthProvider[]; mockAuth: boolean }>(
-    await fetch(apiUrl('/api/config/public'), fetchOpts)
-  );
+  return parseJson<{
+    oauthProviders: OAuthProvider[];
+    mockAuth: boolean;
+    oauthEnabled: boolean;
+  }>(await fetch(apiUrl('/api/config/public'), fetchOpts));
+}
+
+export function startOAuthLogin(
+  provider: OAuthProvider,
+  opts: { returnTo?: string; context: 'reserve' | 'admin' | 'switch' }
+) {
+  const returnTo = opts.returnTo ?? `${window.location.pathname}${window.location.search}`;
+  const q = new URLSearchParams({
+    returnTo,
+    context: opts.context,
+  });
+  window.location.href = oauthApiUrl(`/api/auth/${provider}/start?${q}`);
 }
 
 export async function fetchPublicHome(): Promise<PublicHomeResponse> {
@@ -69,6 +83,7 @@ export async function mockLogin(provider: OAuthProvider, dni?: string) {
 }
 
 export async function completeDni(dni: string, apellido?: string, nombre?: string) {
+  // Works after OAuth or mock login (session cookie)
   return parseJson<{ ok: boolean; session: PublicSession }>(
     await fetch(apiUrl('/api/auth/complete-dni'), {
       ...fetchOpts,

@@ -1,4 +1,4 @@
-import { Alert, Card, Spin } from 'antd';
+import { Alert, Card, Spin, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import {
@@ -8,13 +8,17 @@ import {
   fetchPublicConfig,
   logout,
   mockLogin,
+  startOAuthLogin,
 } from '../../api/client';
+import { consumeOAuthReturn } from '../../lib/oauthReturn';
 import { SocialLoginModal } from '../../components/SocialLoginModal';
 import type { OAuthProvider } from '../../api/types';
 
 export function AdminGate() {
   const [status, setStatus] = useState<'loading' | 'denied' | 'ok'>('loading');
   const [mockAuth, setMockAuth] = useState(false);
+  const [oauthEnabled, setOauthEnabled] = useState(false);
+  const [enabledProviders, setEnabledProviders] = useState<OAuthProvider[]>([]);
   const [loginOpen, setLoginOpen] = useState(false);
   const [needsDni, setNeedsDni] = useState(false);
   const [deniedMsg, setDeniedMsg] = useState('');
@@ -37,9 +41,30 @@ export function AdminGate() {
   };
 
   useEffect(() => {
-    fetchPublicConfig().then((c) => setMockAuth(c.mockAuth));
-    check();
+    fetchPublicConfig().then((c) => {
+      setMockAuth(c.mockAuth);
+      setOauthEnabled(c.oauthEnabled);
+      setEnabledProviders(c.oauthProviders);
+    });
+    const ret = consumeOAuthReturn();
+    if (ret?.ok) {
+      check().then(() => {
+        if (ret.needsDni) {
+          setLoginOpen(true);
+          setNeedsDni(true);
+        }
+      });
+    } else if (ret?.error) {
+      message.error(`Login: ${ret.error}`);
+      check();
+    } else {
+      check();
+    }
   }, []);
+
+  const onOAuth = (provider: OAuthProvider) => {
+    startOAuthLogin(provider, { context: 'admin', returnTo: '/admin' });
+  };
 
   const onProvider = async (provider: OAuthProvider) => {
     try {
@@ -80,6 +105,8 @@ export function AdminGate() {
         <SocialLoginModal
           open={loginOpen}
           mockAuth={mockAuth}
+          oauthEnabled={oauthEnabled}
+          enabledProviders={enabledProviders}
           context="admin"
           needsDni={needsDni}
           onCancel={async () => {
@@ -87,6 +114,7 @@ export function AdminGate() {
             setLoginOpen(false);
           }}
           onProvider={onProvider}
+          onOAuth={onOAuth}
           onDniStep={onDni}
         />
       </>
