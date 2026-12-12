@@ -117,8 +117,9 @@ Configurar client id/secret como **Wrangler secrets** cuando se implemente auth.
 | Síntoma | Revisar |
 |---------|---------|
 | Migrate falla | `DATABASE_URL` en GitHub; IP allowlist Neon (suelen permitir GitHub Actions). |
+| **Pages deploy falla** (exit code 1) | Token con permiso **Cloudflare Pages → Edit**; `CLOUDFLARE_ACCOUNT_ID` correcto; job **Verify build output** muestra `dist/`; log completo del step (ahora usa `npx wrangler` desde `apps/web`). |
 | Worker 503 / db down | Secret `DATABASE_URL` en Cloudflare Worker; usar URL **pooled**. |
-| Front sin API | Ruta `tudominio.org/api/*` al worker; o proxy en Pages. |
+| Front sin API | Ruta `tudominio.org/api/*` al worker; o `VITE_API_URL` en Pages hacia `*.workers.dev`. |
 | Build OK, 404 en `/admin` | `_redirects` en `apps/web/public` (SPA). |
 
 ---

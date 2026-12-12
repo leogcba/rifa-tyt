@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+/**
+ * Lee .env en la raíz y genera apps/api/.dev.vars para wrangler dev.
+ */
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { loadEnv, getRootDir } from './load-env.mjs';
+
+const API_KEYS = ['DATABASE_URL', 'SUPER_ADMIN_EMAIL', 'SESSION_SECRET'];
+
+const { envPath, ok } = loadEnv();
+
+if (!ok) {
+  console.error(`No se encontró ${envPath}`);
+  console.error('Copiá .env.example a .env y completá los valores.');
+  process.exit(1);
+}
+
+const lines = [];
+const missing = [];
+
+for (const key of API_KEYS) {
+  const value = process.env[key];
+  if (!value || !String(value).trim()) {
+    missing.push(key);
+    continue;
+  }
+  const escaped = String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  lines.push(`${key}="${escaped}"`);
+}
+
+if (missing.length) {
+  console.error(`Faltan variables en .env: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
+const outPath = resolve(getRootDir(), 'apps/api/.dev.vars');
+writeFileSync(outPath, `${lines.join('\n')}\n`, 'utf8');
+console.log(`Generado ${outPath} desde .env`);

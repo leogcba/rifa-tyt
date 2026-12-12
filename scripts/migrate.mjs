@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Aplica SQL en db/migrations contra DATABASE_URL.
- * Uso: DATABASE_URL=postgresql://... node scripts/migrate.mjs
+ * Aplica SQL en db/migrations contra DATABASE_URL (desde .env o entorno).
  */
+import { loadEnv } from './load-env.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,9 +12,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 const migrationsDir = join(root, 'db', 'migrations');
 
+loadEnv();
+
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error('DATABASE_URL no definida');
+  console.error('DATABASE_URL no definida. Configurá .env (ver .env.example).');
   process.exit(1);
 }
 

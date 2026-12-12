@@ -6,7 +6,8 @@
   ],
   "scripts": {
     "dev:web": "npm run dev -w @rifa-tyt/web",
-    "dev:api": "npm run dev -w @rifa-tyt/api",
+    "dev:api": "node scripts/sync-wrangler-dev-vars.mjs && npm run dev -w @rifa-tyt/api",
+    "env:sync": "node scripts/sync-wrangler-dev-vars.mjs",
     "build:web": "npm run build -w @rifa-tyt/web",
     "deploy:api": "npm run deploy -w @rifa-tyt/api",
     "db:migrate": "node scripts/migrate.mjs"
@@ -15,6 +16,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "pg": "^8.13.1"
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1",
+    "wrangler": "^3.91.0"
   }
 }

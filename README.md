@@ -21,12 +21,12 @@ Aplicación de rifas para el club TyT.
 npm install
 
 # 1) Neon: crear proyecto y copiar connection string (pooled)
-cp apps/api/.dev.vars.example apps/api/.dev.vars
-# editar DATABASE_URL, SUPER_ADMIN_EMAIL, SESSION_SECRET
+cp .env.example .env
+# editar DATABASE_URL, SUPER_ADMIN_EMAIL, SESSION_SECRET en .env
 
-# 2) Migraciones (requiere pg en el root — ver package.json opcional)
-npm install pg --save-dev
-DATABASE_URL="..." npm run db:migrate
+# 2) Migraciones (lee DATABASE_URL desde .env)
+npm install
+npm run db:migrate
 
 # 3) API Worker
 npm run dev:api    # http://127.0.0.1:8787
