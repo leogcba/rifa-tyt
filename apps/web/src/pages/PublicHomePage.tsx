@@ -13,6 +13,7 @@ import {
 } from '../api/client';
 import { consumeOAuthReturn } from '../lib/oauthReturn';
 import { isValidDni } from '../lib/dni';
+import { formatSorteoDate } from '../lib/formatDate';
 import {
   patchAfterLogout,
   patchAfterReserve,
@@ -22,11 +23,6 @@ import {
 import type { EstadoNumero, OAuthProvider, PublicHomeResponse, PublicSession } from '../api/types';
 import { NumberGrid } from '../components/NumberGrid';
 import { SocialLoginModal } from '../components/SocialLoginModal';
-
-function formatDate(iso: string) {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
 
 function socioLabel(apellido: string, nombre: string, dni: string) {
   return `${apellido}, ${nombre} (${dni})`;
@@ -252,7 +248,7 @@ export function PublicHomePage() {
             {raffle.nombre}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Sorteo: {formatDate(raffle.fechaSorteo)} · {raffle.cantidadNumeros} números ·{' '}
+            Sorteo: {formatSorteoDate(raffle.fechaSorteo)} · {raffle.cantidadNumeros} números ·{' '}
             {raffle.numerosPorFila} por fila
             {raffle.ventaCerrada ? ' · Venta cerrada' : ''}
           </Typography.Text>

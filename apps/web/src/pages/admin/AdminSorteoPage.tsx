@@ -4,12 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, ejecutarSorteo, fetchAdminSorteo } from '../../api/client';
 import type { SorteoRifaView, TiradaSorteoView } from '../../api/types';
 import { SorteoDrawModal } from '../../components/SorteoDrawModal';
+import { formatSorteoDate } from '../../lib/formatDate';
 import { patchTiradaAfterDraw } from '../../lib/patchSorteo';
-
-function formatWhen(iso: string | null) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
-}
 
 function hasValidWinner(t: TiradaSorteoView) {
   return (
@@ -128,7 +124,7 @@ export function AdminSorteoPage() {
                     {t.ganadorApellido}, {t.ganadorNombre}
                     <br />
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {formatWhen(t.sorteadoAt)}
+                      {formatSorteoDate(t.sorteadoAt)}
                     </Typography.Text>
                   </Typography.Paragraph>
                 ) : (

@@ -15,6 +15,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchAdminRifa, fetchAdminRifaNumeros, updateAdminRifa } from '../../api/client';
 import type { EstadoNumero, RifaDetail } from '../../api/types';
 import { NumberGrid } from '../../components/NumberGrid';
+import { formatSorteoDate, parseSorteoDateInput, sorteoDateFormRules } from '../../lib/formatDate';
 
 type FormValues = {
   nombre: string;
@@ -49,7 +50,7 @@ export function AdminRifaEditPage() {
         setRifa(r);
         form.setFieldsValue({
           nombre: r.nombre,
-          fechaSorteo: r.fechaSorteo,
+          fechaSorteo: formatSorteoDate(r.fechaSorteo),
           premiosText: r.premios.join('\n'),
           precio: r.precio,
           cantidadNumeros: r.cantidadNumeros,
@@ -98,11 +99,16 @@ export function AdminRifaEditPage() {
       message.error(`La cantidad no puede ser menor que ${rifa.maxNumeroVendido} (número vendido).`);
       return;
     }
+    const fechaIso = parseSorteoDateInput(v.fechaSorteo);
+    if (!fechaIso) {
+      message.error('Fecha del sorteo inválida (dd/mm/aaaa)');
+      return;
+    }
     setSaving(true);
     try {
       await updateAdminRifa(rifaId, {
         nombre: v.nombre,
-        fechaSorteo: v.fechaSorteo,
+        fechaSorteo: fechaIso,
         precio: v.precio,
         cantidadNumeros: v.cantidadNumeros,
         numerosPorFila: v.numerosPorFila,
@@ -136,8 +142,13 @@ export function AdminRifaEditPage() {
         <Form.Item name="nombre" label="Nombre" rules={[{ required: true }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="fechaSorteo" label="Fecha de la rifa" rules={[{ required: true }]}>
-          <Input type="date" />
+        <Form.Item
+          name="fechaSorteo"
+          label="Fecha del sorteo"
+          rules={sorteoDateFormRules()}
+          extra="Solo informativo · formato dd/mm/aaaa"
+        >
+          <Input placeholder="dd/mm/aaaa" inputMode="numeric" autoComplete="off" />
         </Form.Item>
         <Form.Item name="premiosText" label="Premios (una línea por premio)" rules={[{ required: true }]}>
           <Input.TextArea rows={4} />

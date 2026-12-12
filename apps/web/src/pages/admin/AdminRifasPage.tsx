@@ -11,12 +11,8 @@ import {
   fetchAdminRifas,
 } from '../../api/client';
 import type { RifaListItem } from '../../api/types';
+import { formatSorteoDate } from '../../lib/formatDate';
 import { patchRifaActiva, patchRifaRemoved } from '../../lib/patchRifasList';
-
-function formatDate(iso: string) {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
 
 export function AdminRifasPage() {
   const [rifas, setRifas] = useState<RifaListItem[]>([]);
@@ -55,7 +51,7 @@ export function AdminRifasPage() {
         <Space direction="vertical" size={0}>
           <Typography.Text strong={r.activa}>{r.nombre}</Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Sorteo {formatDate(r.fechaSorteo)} · {r.cantidadNumeros} números
+            Sorteo {formatSorteoDate(r.fechaSorteo)} · {r.cantidadNumeros} números
           </Typography.Text>
         </Space>
       ),
