@@ -341,13 +341,6 @@ export function PublicHomePage() {
         height="auto"
         onClose={() => setSheet(null)}
         styles={{ body: { paddingBottom: 24 } }}
-        extra={
-          sheet?.canReserve ? (
-            <Button type="primary" loading={reserving} onClick={() => void confirmReserve()}>
-              Reservar
-            </Button>
-          ) : null
-        }
       >
         <Typography.Paragraph style={{ marginBottom: sheet?.canReserve ? 16 : 0 }}>
           {sheet?.body}
