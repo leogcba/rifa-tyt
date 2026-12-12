@@ -21,7 +21,7 @@ export function getAdminSoldPrefs(rifaId: string): AdminSoldPrefs {
   const prefs = load().adminSold[rifaId];
   return {
     search: prefs?.search ?? '',
-    status: prefs?.status ?? null,
+    status: prefs?.status === 'pagado' ? 'pagado' : 'reservado',
   };
 }
 

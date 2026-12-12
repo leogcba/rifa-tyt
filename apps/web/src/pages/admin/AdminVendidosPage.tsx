@@ -54,7 +54,7 @@ export function AdminVendidosPage() {
   const [booting, setBooting] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'reservado' | 'pagado' | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'reservado' | 'pagado' | null>('reservado');
   const searchRef = useRef(search);
 
   const [manualOpen, setManualOpen] = useState(false);
