@@ -42,13 +42,12 @@ jobs:
 
       - run: npm ci
 
-      - name: Wrangler deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/api
-          command: deploy
+      - name: Worker deploy
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
 
   deploy-web:
     name: Cloudflare Pages (web)
@@ -65,18 +64,24 @@ jobs:
       - run: npm ci
 
       - name: Build frontend
+        env:
+          # Vite inyecta esto en el bundle (opción A: API en workers.dev, front en pages.dev)
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://rifa-tyt-api.leog-cba.workers.dev' }}
         run: npm run build -w @rifa-tyt/web
 
       - name: Verify build output
         run: ls -la apps/web/dist
 
-      - name: Pages deploy
+      - name: Pages project + deploy
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: >
-          npx wrangler pages deploy dist
-          --project-name=rifa-tyt
-          --branch=main
-          --commit-dirty=true
+        run: |
+          set -e
+          npx wrangler pages project create rifa-tyt --production-branch=main \
+            || echo "Note: project create skipped (puede que rifa-tyt ya exista)."
+          npx wrangler pages deploy dist \
+            --project-name=rifa-tyt \
+            --branch=main \
+            --commit-dirty=true
