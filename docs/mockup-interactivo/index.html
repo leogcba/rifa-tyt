@@ -164,6 +164,40 @@
     .num-cell:hover { transform: scale(1.04); }
     .num-cell.hidden-filter { display: none; }
     .num-cell.free { background: var(--free-bg); color: var(--free); border: 1px solid #a5d6a7; }
+    .num-cell.grid-readonly-free {
+      cursor: default;
+      opacity: 0.88;
+    }
+    .num-cell.grid-readonly-free:hover { transform: none; }
+    .pub-venta-banner {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #b45309;
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    #pubPrizesList {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+    }
+    #pubPrizesList li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    #pubPrizesList li:last-child { border-bottom: none; padding-bottom: 0; }
+    .pub-prize-winner {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .pub-prize-winner strong { color: var(--primary); font-weight: 700; }
     .num-cell.reserved { background: var(--reserved-bg); color: var(--reserved); border: 1px solid #ffe082; }
     .num-cell.paid { background: var(--paid-bg); color: var(--paid); border: 1px solid #ef9a9a; }
     .num-cell.selected-pick { outline: 3px solid var(--primary); outline-offset: 1px; }
@@ -306,6 +340,7 @@
     }
     .overlay.open { display: flex; }
     #overlaySorteoAnim { z-index: 2500; }
+    #overlayManualSold { z-index: 2555; }
     #overlayConfirm { z-index: 2600; }
     #overlaySocialLogin { z-index: 2550; }
     .sheet {
@@ -386,15 +421,152 @@
       margin-bottom: 14px;
       align-items: stretch;
     }
-    .filter-row input {
+    .filter-field-wrap {
+      position: relative;
       flex: 1;
-      padding: 12px 14px;
+      min-width: 0;
+    }
+    .filter-field-wrap input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 40px 12px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 1rem;
       background: var(--surface);
     }
-    .filter-row .btn { flex: 0 0 auto; min-width: 72px; }
+    .filter-clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-clear-btn:hover:not(:disabled) { background: #eceff1; color: var(--text); }
+    .filter-clear-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .sold-nav-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 12px;
+    }
+    .sold-nav-row .btn-back { flex: 1; margin-bottom: 0 !important; }
+    .kebab-wrap { position: relative; flex: 0 0 auto; }
+    .kebab-btn {
+      width: 44px;
+      height: 100%;
+      min-height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 1.25rem;
+      line-height: 1;
+      letter-spacing: 1px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .kebab-btn[aria-expanded="true"] { background: #eceff1; color: var(--text); }
+    .kebab-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      z-index: 80;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kebab-menu[hidden] { display: none !important; }
+    .kebab-menu button {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .kebab-menu button:hover { background: #f4f6f8; }
+    .kebab-menu button.filter-opt-active {
+      background: #e8f5e9;
+      color: #1b5e20;
+    }
+    .kebab-menu .filter-opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kebab-menu .filter-opt-check {
+      opacity: 0;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--paid);
+    }
+    .kebab-menu button.filter-opt-active .filter-opt-check { opacity: 1; }
+
+    .filter-status-wrap { position: relative; flex: 0 0 auto; }
+    .filter-status-btn {
+      position: relative;
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-status-btn svg { display: block; }
+    .filter-icon-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2e7d32;
+      border: 2px solid var(--surface);
+      pointer-events: none;
+    }
+    .filter-status-btn:not(.has-active-filter) .filter-icon-dot { display: none; }
+
+    .manual-sold-grid-wrap {
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+    .manual-sold-grid-wrap .number-grid {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .num-cell.pick-only {
+      cursor: pointer;
+    }
+    .num-cell.not-pickable {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .num-cell.manual-selected {
+      outline: 3px solid var(--admin-accent);
+      outline-offset: 1px;
+    }
 
     .num-chip .chip-actions {
       display: flex;
@@ -650,10 +822,11 @@
           <ul id="pubPrizesList"></ul>
         </div>
         <div class="info-card" id="pubPrecioCard" hidden>
-          <strong>Precios</strong>
+          <strong>Precio</strong>
           <p id="pubPrecioText" style="margin:0;white-space:pre-line;font-size:0.9rem;color:var(--muted);"></p>
         </div>
         <div class="grid-wrap">
+          <div class="pub-venta-banner" id="pubVentaCerradaBanner" hidden role="status">Venta de números finalizada</div>
           <div class="grid-label">
             <span class="legend"><i style="background:var(--free-bg);border:1px solid #a5d6a7"></i> Disponible</span>
             <span class="legend"><i style="background:var(--reserved-bg);border:1px solid #ffe082"></i> Reservado</span>
@@ -661,7 +834,7 @@
           </div>
           <div class="number-grid" id="pubHomeGrid" role="grid" aria-label="Números de la rifa"></div>
         </div>
-        <p style="font-size:0.75rem;color:var(--muted);margin-top:12px;text-align:center;">
+        <p id="pubGridHelp" style="font-size:0.75rem;color:var(--muted);margin-top:12px;text-align:center;">
           Tocá un número disponible para reservarlo.
         </p>
       </div>
@@ -777,6 +950,37 @@
         <button type="button" class="btn btn-primary" id="socialDniContinue" style="width:100%;">Continuar</button>
       </div>
       <button type="button" class="btn btn-secondary" id="socialLoginCancel" style="width:100%;margin-top:10px;">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayManualSold" role="dialog" aria-modal="true">
+    <div class="sheet sheet-scroll">
+      <h3>Registro manual</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:14px;">
+        Registrar socio y reserva de número sin login social (para quienes no usan la web).
+      </p>
+      <div class="form-group">
+        <label for="manualSoldDni">DNI del socio</label>
+        <input type="text" inputmode="numeric" maxlength="8" id="manualSoldDni" placeholder="7 u 8 dígitos" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="manualSoldApellido">Apellido</label>
+        <input type="text" id="manualSoldApellido" placeholder="Apellido" />
+      </div>
+      <div class="form-group">
+        <label for="manualSoldNombre">Nombre</label>
+        <input type="text" id="manualSoldNombre" placeholder="Nombre" />
+      </div>
+      <p class="hint" id="manualSoldDniHint" style="margin:-6px 0 12px;"></p>
+      <div class="form-group manual-sold-grid-wrap">
+        <label>Números a reservar <span id="manualSoldPickCount" style="font-weight:400;color:var(--muted);"></span></label>
+        <p class="hint" id="manualSoldNumHint">Tocá números disponibles (verde). Podés elegir varios.</p>
+        <div class="grid-wrap" style="padding:8px;margin-top:8px;">
+          <div class="number-grid" id="manualSoldGrid" role="grid" aria-label="Selección de números"></div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" id="manualSoldSubmit" style="width:100%;margin-bottom:8px;">Registrar reserva</button>
+      <button type="button" class="btn btn-secondary" id="manualSoldCancel" style="width:100%;">Cancelar</button>
     </div>
   </div>
 
@@ -908,6 +1112,14 @@
         pendingReserveNum: null,
         socialProfiles: {},
         adminEmails: ['organizador@tyt.club'],
+        filterPrefs: defaultFilterPrefs(),
+      };
+    }
+
+    function defaultFilterPrefs() {
+      return {
+        /** Por rifa: búsqueda y filtro de estado en Números vendidos */
+        adminSold: {},
       };
     }
 
@@ -951,6 +1163,12 @@
       if (raw.pendingReserveNum === undefined) raw.pendingReserveNum = null;
       if (!raw.socialProfiles) raw.socialProfiles = {};
       if (!Array.isArray(raw.adminEmails)) raw.adminEmails = [];
+      if (!raw.filterPrefs || typeof raw.filterPrefs !== 'object') {
+        raw.filterPrefs = defaultFilterPrefs();
+      }
+      if (!raw.filterPrefs.adminSold || typeof raw.filterPrefs.adminSold !== 'object') {
+        raw.filterPrefs.adminSold = {};
+      }
       Object.values(raw.socialProfiles).forEach((p) => {
         if (p && p.dni && (!p.nombre || !p.apellido)) {
           const m = raw.members?.[p.dni];
@@ -1101,9 +1319,27 @@
 
     function openAdminPanel() {
       showScreen('admin-main');
-      adminTab = defaultAdminTab();
+      applyDefaultAdminLanding();
       closeAdminMenu();
       renderAdmin();
+    }
+
+    /** Al entrar al panel: vendidos de la rifa activa, o listado de rifas si no hay activa. */
+    function applyDefaultAdminLanding() {
+      adminSorteoRaffleId = null;
+      adminEditingRaffleId = null;
+      flushAdminSoldFilters();
+      const ar = activeRaffle();
+      if (ar) {
+        adminTab = 'vendidos';
+        adminSoldRaffleId = ar.id;
+        applyAdminSoldFiltersFromState(ar.id);
+        adminSoldFiltersLoadedForRaffleId = ar.id;
+      } else {
+        adminTab = 'rifas';
+        adminSoldRaffleId = null;
+        adminSoldFiltersLoadedForRaffleId = null;
+      }
     }
 
     function tryAuthorizeAdminPanel() {
@@ -1254,12 +1490,39 @@
       return 'paid';
     }
 
+    function publicWinnerForTirada(tirada) {
+      if (!tiradaTieneGanador(tirada)) return null;
+      const num = tiradaNumeroActual(tirada);
+      if (num == null) return null;
+      const entry = state.numbers[num];
+      const name = entry?.dni ? memberDisplayName(entry.dni) : '—';
+      return { num, name };
+    }
+
+    function renderPublicPrizesList(raffle) {
+      const ul = document.getElementById('pubPrizesList');
+      if (!ul) return;
+      syncTiradasArray(raffle);
+      const premios = raffle.premios || [];
+      ul.innerHTML = premios
+        .map((premio, index) => {
+          const t = raffle.sorteoTiradas?.[index] ?? null;
+          const w = publicWinnerForTirada(t);
+          const winnerHtml = w
+            ? `<div class="pub-prize-winner">Ganador: <strong>#${w.num}</strong> · ${escapeHtml(w.name)}</div>`
+            : '';
+          return `<li><div>${escapeHtml(premio)}</div>${winnerHtml}</li>`;
+        })
+        .join('');
+    }
+
     function renderGrid(containerId, options = {}) {
       const el = document.getElementById(containerId);
       const raffle = activeRaffle();
       if (!raffle || !el) return;
 
       const { interactive = false, searchQuery = '', onCellClick } = options;
+      const ventaCerradaPublic = !interactive && !!raffle.ventaCerrada;
       el.style.gridTemplateColumns = `repeat(${raffle.numsPorFila}, 1fr)`;
       el.innerHTML = '';
 
@@ -1273,14 +1536,23 @@
         btn.textContent = String(i);
         btn.dataset.num = i;
 
+        const freeReadOnly = ventaCerradaPublic && data.status === 'free';
+        if (freeReadOnly) {
+          btn.classList.add('grid-readonly-free');
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+        }
+
         if (q && !String(i).includes(q)) {
           btn.classList.add('hidden-filter');
         }
 
-        if (onCellClick) {
-          btn.addEventListener('click', () => onCellClick(i, data));
-        } else {
-          btn.addEventListener('click', () => openNumSheet(i, data));
+        if (!freeReadOnly) {
+          if (onCellClick) {
+            btn.addEventListener('click', () => onCellClick(i, data));
+          } else {
+            btn.addEventListener('click', () => openNumSheet(i, data));
+          }
         }
 
         el.appendChild(btn);
@@ -1353,16 +1625,17 @@
       const raffle = activeRaffle();
       const titleEl = document.getElementById('pubRaffleTitle');
       const metaEl = document.getElementById('pubRaffleMeta');
-      const ul = document.getElementById('pubPrizesList');
-
       const precioCard = document.getElementById('pubPrecioCard');
       const precioText = document.getElementById('pubPrecioText');
+      const ventaBanner = document.getElementById('pubVentaCerradaBanner');
+      const gridHelp = document.getElementById('pubGridHelp');
 
       if (!raffle) {
         titleEl.textContent = 'Rifa TyT';
         metaEl.textContent = 'No hay rifa activa en este momento';
-        ul.innerHTML = '';
+        document.getElementById('pubPrizesList').innerHTML = '';
         precioCard.hidden = true;
+        if (ventaBanner) ventaBanner.hidden = true;
         document.getElementById('pubHomeGrid').innerHTML = '';
         renderPubUserCard();
         return;
@@ -1373,15 +1646,24 @@
       metaEl.textContent =
         `Sorteo: ${formatDate(raffle.fecha)} · ${raffle.cantidad} números · ${raffle.numsPorFila} por fila${ventaNote}`;
 
-      ul.innerHTML = raffle.premios.map((p) => `<li>${escapeHtml(p)}</li>`).join('');
+      renderPublicPrizesList(raffle);
+
       const precio = (raffle.precio || '').trim();
       if (precio) {
         precioText.textContent = precio;
         precioCard.hidden = false;
       } else {
-        precioCard.hidden = true;
         precioText.textContent = '';
+        precioCard.hidden = true;
       }
+
+      if (ventaBanner) ventaBanner.hidden = !raffle.ventaCerrada;
+      if (gridHelp) {
+        gridHelp.textContent = raffle.ventaCerrada
+          ? 'La venta finalizó. Podés consultar números reservados o pagados.'
+          : 'Tocá un número disponible para reservarlo.';
+      }
+
       renderPubUserCard();
       renderGrid('pubHomeGrid', { onCellClick: (num, data) => openNumSheet(num, data) });
     }
@@ -1400,19 +1682,293 @@
 
     function finalizeReservation(num) {
       const s = state.session;
-      state.numbers[num] = {
-        status: 'reserved',
-        dni: s.dni,
-        reservedAt: new Date().toISOString(),
-        paidAt: null,
-      };
-      if (!state.members[s.dni]) {
-        state.members[s.dni] = { apellido: s.apellido, nombre: s.nombre };
-      }
+      applyNumberReservation(num, s.dni, s.apellido, s.nombre);
       state.pendingReserveNum = null;
       saveState();
       showToast(`Número ${num} reservado`);
       refreshPublic();
+    }
+
+    function applyNumberReservation(num, dni, apellido, nombre) {
+      const ap = (apellido || '').trim();
+      const nom = (nombre || '').trim();
+      state.numbers[num] = {
+        status: 'reserved',
+        dni,
+        reservedAt: new Date().toISOString(),
+        paidAt: null,
+      };
+      if (!state.members[dni]) {
+        state.members[dni] = { apellido: ap, nombre: nom };
+      } else if (ap || nom) {
+        if (ap) state.members[dni].apellido = ap;
+        if (nom) state.members[dni].nombre = nom;
+      }
+    }
+
+    function updateManualSoldPickLabel() {
+      const el = document.getElementById('manualSoldPickCount');
+      if (!el) return;
+      const n = manualSoldSelected.size;
+      el.textContent = n ? `(${n} seleccionado${n === 1 ? '' : 's'})` : '';
+    }
+
+    function lookupManualSoldDni() {
+      const dni = document.getElementById('manualSoldDni').value.replace(/\D/g, '');
+      document.getElementById('manualSoldDni').value = dni;
+      const hint = document.getElementById('manualSoldDniHint');
+      if (!validateDni(dni)) {
+        hint.textContent = '';
+        return;
+      }
+      const m = state.members[dni];
+      if (m) {
+        document.getElementById('manualSoldApellido').value = m.apellido;
+        document.getElementById('manualSoldNombre').value = m.nombre;
+        hint.textContent = `Socio encontrado: ${m.apellido}, ${m.nombre}`;
+        hint.style.color = 'var(--primary)';
+      } else {
+        document.getElementById('manualSoldApellido').value = '';
+        document.getElementById('manualSoldNombre').value = '';
+        hint.textContent = 'Socio nuevo — completá apellido y nombre.';
+        hint.style.color = 'var(--muted)';
+      }
+    }
+
+    function renderManualSoldGrid() {
+      const raffle = soldRaffle();
+      const el = document.getElementById('manualSoldGrid');
+      if (!raffle || !el) return;
+      el.style.gridTemplateColumns = `repeat(${raffle.numsPorFila}, 1fr)`;
+      el.innerHTML = '';
+
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const data = state.numbers[i] || emptyNumber();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `num-cell ${statusClass(data.status)}`;
+        btn.textContent = String(i);
+        btn.dataset.num = i;
+
+        if (data.status === 'free') {
+          btn.classList.add('pick-only');
+          if (manualSoldSelected.has(i)) btn.classList.add('manual-selected');
+          btn.addEventListener('click', () => {
+            if (manualSoldSelected.has(i)) manualSoldSelected.delete(i);
+            else manualSoldSelected.add(i);
+            renderManualSoldGrid();
+            updateManualSoldPickLabel();
+          });
+        } else {
+          btn.classList.add('not-pickable');
+          btn.disabled = true;
+          btn.title = data.status === 'paid' ? 'Pagado' : 'Reservado';
+        }
+        el.appendChild(btn);
+      }
+      updateManualSoldPickLabel();
+    }
+
+    function openManualSoldModal() {
+      closeAdminSoldKebabMenu();
+      const raffle = soldRaffle();
+      if (!raffle) {
+        showToast('Seleccioná una rifa primero');
+        return;
+      }
+      if (raffle.ventaCerrada) {
+        showToast('La venta está cerrada en esta rifa');
+        return;
+      }
+      manualSoldSelected.clear();
+      document.getElementById('manualSoldDni').value = '';
+      document.getElementById('manualSoldApellido').value = '';
+      document.getElementById('manualSoldNombre').value = '';
+      document.getElementById('manualSoldDniHint').textContent = '';
+      document.getElementById('manualSoldNumHint').textContent =
+        `Rifa ${raffle.nombre}: tocá números disponibles (verde).`;
+      renderManualSoldGrid();
+      document.getElementById('overlayManualSold').classList.add('open');
+    }
+
+    function closeManualSoldModal() {
+      document.getElementById('overlayManualSold').classList.remove('open');
+      manualSoldSelected.clear();
+    }
+
+    function adminSoldPrefsRaffleId() {
+      const r = soldRaffle();
+      return r ? r.id : null;
+    }
+
+    function persistAdminSoldFilters() {
+      const id = adminSoldFiltersLoadedForRaffleId || adminSoldPrefsRaffleId();
+      if (!id) return;
+      if (!state.filterPrefs) state.filterPrefs = defaultFilterPrefs();
+      if (!state.filterPrefs.adminSold) state.filterPrefs.adminSold = {};
+      const status =
+        adminSoldStatusFilter === 'reserved' || adminSoldStatusFilter === 'paid'
+          ? adminSoldStatusFilter
+          : null;
+      state.filterPrefs.adminSold[id] = {
+        search: String(adminSoldFilter || ''),
+        status,
+      };
+      saveState();
+    }
+
+    function applyAdminSoldFiltersFromState(raffleId) {
+      if (!raffleId) {
+        adminSoldFilter = '';
+        adminSoldStatusFilter = null;
+        return;
+      }
+      const prefs = state.filterPrefs?.adminSold?.[raffleId];
+      adminSoldFilter = prefs?.search != null ? String(prefs.search) : '';
+      const st = prefs?.status;
+      adminSoldStatusFilter = st === 'reserved' || st === 'paid' ? st : null;
+    }
+
+    function flushAdminSoldFilters() {
+      if (!adminSoldFiltersLoadedForRaffleId) return;
+      persistAdminSoldFilters();
+      adminSoldFiltersLoadedForRaffleId = null;
+    }
+
+    function ensureAdminSoldFiltersLoaded() {
+      const id = adminSoldPrefsRaffleId();
+      if (!id) {
+        flushAdminSoldFilters();
+        adminSoldFilter = '';
+        adminSoldStatusFilter = null;
+        return;
+      }
+      if (id === adminSoldFiltersLoadedForRaffleId) return;
+      flushAdminSoldFilters();
+      applyAdminSoldFiltersFromState(id);
+      adminSoldFiltersLoadedForRaffleId = id;
+    }
+
+    function setAdminSoldFilter(value, focusInput = false) {
+      adminSoldFilter = value;
+      const filterInput = document.getElementById('adminSoldFilter');
+      if (filterInput) {
+        filterInput.value = value;
+        if (focusInput) filterInput.focus();
+      }
+      const clearBtn = document.getElementById('adminSoldFilterClear');
+      if (clearBtn) clearBtn.disabled = !adminSoldFilter.trim();
+      persistAdminSoldFilters();
+      renderAdminSoldList();
+    }
+
+    function submitManualSoldRegistration() {
+      const raffle = soldRaffle();
+      if (!raffle) return;
+
+      const dni = document.getElementById('manualSoldDni').value.replace(/\D/g, '');
+      const nums = [...manualSoldSelected].sort((a, b) => a - b);
+
+      if (!validateDni(dni)) {
+        showToast('DNI inválido (7 u 8 dígitos)');
+        return;
+      }
+      lookupManualSoldDni();
+      const ap = document.getElementById('manualSoldApellido').value.trim();
+      const nom = document.getElementById('manualSoldNombre').value.trim();
+      if (!ap || !nom) {
+        showToast('Ingresá apellido y nombre');
+        return;
+      }
+      if (!nums.length) {
+        showToast('Seleccioná al menos un número disponible');
+        return;
+      }
+
+      for (const num of nums) {
+        if (num < 1 || num > raffle.cantidad) {
+          showToast(`Número ${num} fuera de rango`);
+          return;
+        }
+        const entry = ensureNumberEntry(num);
+        if (entry.status !== 'free') {
+          showToast(`El número ${num} ya no está disponible`);
+          renderManualSoldGrid();
+          return;
+        }
+      }
+
+      const label = `${ap}, ${nom} (DNI ${dni})`;
+      const numsText = nums.map((n) => `#${n}`).join(', ');
+      openConfirm(
+        'Confirmar registro manual',
+        `¿Reservar ${numsText} a nombre de ${label}?`,
+        () => {
+          nums.forEach((num) => applyNumberReservation(num, dni, ap, nom));
+          saveState();
+          closeManualSoldModal();
+          showToast(`Reserva manual: ${numsText}`);
+          refreshPublic();
+          setAdminSoldFilter(dni, true);
+        }
+      );
+    }
+
+    function closeAdminSoldKebabMenu() {
+      const panel = document.getElementById('adminSoldKebabMenu');
+      const btn = document.getElementById('adminSoldKebabBtn');
+      if (panel) panel.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeAdminSoldStatusFilterMenu() {
+      const panel = document.getElementById('adminSoldStatusFilterMenu');
+      const btn = document.getElementById('adminSoldStatusFilterBtn');
+      if (panel) panel.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function updateAdminSoldStatusFilterUi() {
+      const btn = document.getElementById('adminSoldStatusFilterBtn');
+      if (!btn) return;
+      const active = !!adminSoldStatusFilter;
+      btn.classList.toggle('has-active-filter', active);
+      btn.title = active
+        ? `Filtro: ${adminSoldStatusFilter === 'paid' ? 'Pagados' : 'Reservados'}`
+        : 'Filtrar por estado';
+      document.querySelectorAll('[data-sold-status]').forEach((el) => {
+        const on = el.dataset.soldStatus === adminSoldStatusFilter;
+        el.classList.toggle('filter-opt-active', on);
+        el.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    }
+
+    function toggleAdminSoldStatusFilterMenu() {
+      const panel = document.getElementById('adminSoldStatusFilterMenu');
+      const btn = document.getElementById('adminSoldStatusFilterBtn');
+      if (!panel || !btn) return;
+      closeAdminSoldKebabMenu();
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function setAdminSoldStatusFilter(status) {
+      adminSoldStatusFilter = adminSoldStatusFilter === status ? null : status;
+      updateAdminSoldStatusFilterUi();
+      persistAdminSoldFilters();
+      renderAdminSoldList();
+      closeAdminSoldStatusFilterMenu();
+    }
+
+    function toggleAdminSoldKebabMenu() {
+      const panel = document.getElementById('adminSoldKebabMenu');
+      const btn = document.getElementById('adminSoldKebabBtn');
+      if (!panel || !btn) return;
+      closeAdminSoldStatusFilterMenu();
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     }
 
     function openReserveConfirmModal(num) {
@@ -1648,7 +2204,11 @@
     // ——— Admin ———
     let adminTab = 'rifas';
     let adminSoldFilter = '';
+    /** null = todos; 'reserved' | 'paid' */
+    let adminSoldStatusFilter = null;
     let adminSoldRaffleId = null;
+    let adminSoldFiltersLoadedForRaffleId = null;
+    const manualSoldSelected = new Set();
     let adminSorteoRaffleId = null;
     let adminEditingRaffleId = null;
     const SORTEO_ANIM_MS = 5000;
@@ -1669,7 +2229,7 @@
     }
 
     function defaultAdminTab() {
-      return 'rifas';
+      return activeRaffle() ? 'vendidos' : 'rifas';
     }
 
     function raffleById(id) {
@@ -1696,7 +2256,10 @@
     }
 
     function openVendidosForRaffle(id) {
+      flushAdminSoldFilters();
       adminSoldRaffleId = id;
+      applyAdminSoldFiltersFromState(id);
+      adminSoldFiltersLoadedForRaffleId = id;
       adminTab = 'vendidos';
       const soldWrap = document.getElementById('adminTabVendidos');
       if (soldWrap) delete soldWrap.dataset.bound;
@@ -1753,6 +2316,7 @@
     }
 
     function navigateAdmin(tab) {
+      if (tab !== 'vendidos') flushAdminSoldFilters();
       if (tab === 'rifas') {
         adminSoldRaffleId = null;
         adminSorteoRaffleId = null;
@@ -1805,9 +2369,11 @@
         adminEditingRaffleId = null;
       }
       if (adminTab === 'vendidos' && !soldRaffle()) {
+        flushAdminSoldFilters();
         adminTab = 'rifas';
         adminSoldRaffleId = null;
       }
+      if (adminTab !== 'vendidos') flushAdminSoldFilters();
       if (adminTab === 'sorteo' && !sorteoRaffle()) {
         adminTab = 'rifas';
         adminSorteoRaffleId = null;
@@ -2552,16 +3118,20 @@
 
       const qRaw = adminSoldFilter.trim();
       const qDigits = qRaw.replace(/\D/g, '');
-      const hasFilter = qRaw.length > 0;
+      const hasTextFilter = qRaw.length > 0;
+      const hasStatusFilter = !!adminSoldStatusFilter;
 
       const hasAnySold = Object.keys(byUser).length > 0;
 
       const visibleGroups = Object.keys(byUser)
         .sort(compareMembersByDni)
         .map((dni) => {
-          const nums = byUser[dni].sort((a, b) => b.num - a.num);
-          const memberHit = hasFilter && soldFilterMemberMatch(dni, qRaw, qDigits);
-          const visibleNums = hasFilter
+          let nums = byUser[dni].sort((a, b) => b.num - a.num);
+          if (hasStatusFilter) {
+            nums = nums.filter(({ entry }) => entry.status === adminSoldStatusFilter);
+          }
+          const memberHit = hasTextFilter && soldFilterMemberMatch(dni, qRaw, qDigits);
+          const visibleNums = hasTextFilter
             ? nums.filter(({ num }) => memberHit || soldFilterNumberMatch(num, qRaw, qDigits))
             : nums;
 
@@ -2602,8 +3172,8 @@
       let listHtml;
       if (groupsHtml) {
         listHtml = groupsHtml;
-      } else if (hasAnySold && hasFilter) {
-        listHtml = '<p style="color:var(--muted);">Sin resultados para el filtro ingresado.</p>';
+      } else if (hasAnySold && (hasTextFilter || hasStatusFilter)) {
+        listHtml = '<p style="color:var(--muted);">Sin resultados para los filtros aplicados.</p>';
       } else {
         listHtml = `<p style="color:var(--muted);">Aún no hay números vendidos en ${escapeHtml(raffle.nombre)}.</p>`;
       }
@@ -2671,36 +3241,89 @@
 
     function renderAdminSold() {
       const wrap = document.getElementById('adminTabVendidos');
+      ensureAdminSoldFiltersLoaded();
 
       if (!wrap.dataset.bound) {
         wrap.innerHTML = `
-          <button type="button" class="btn btn-ghost btn-sm" id="adminSoldBackRifas" style="width:100%;margin-bottom:12px;">← Volver a Rifas</button>
-          <div class="filter-row">
-            <input type="search" id="adminSoldFilter" placeholder="Número, DNI, apellido o nombre" autocomplete="off" />
-            <button type="button" class="btn btn-secondary btn-sm" id="adminSoldFilterClear">Limpiar</button>
+          <div class="sold-nav-row">
+            <button type="button" class="btn btn-ghost btn-sm btn-back" id="adminSoldBackRifas">← Volver a Rifas</button>
+            <div class="kebab-wrap">
+              <button type="button" class="kebab-btn" id="adminSoldKebabBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="adminSoldKebabMenu" title="Más opciones">⋯</button>
+              <div class="kebab-menu" id="adminSoldKebabMenu" role="menu" hidden>
+                <button type="button" role="menuitem" id="btnManualSold">Registro manual</button>
+                <button type="button" role="menuitem" id="btnExportSold">Exportar XLSX</button>
+              </div>
+            </div>
           </div>
-          <div class="sold-toolbar">
-            <button type="button" class="btn btn-secondary" id="btnExportSold">Exportar XLSX</button>
+          <div class="filter-row">
+            <div class="filter-field-wrap">
+              <input type="search" id="adminSoldFilter" placeholder="Número, DNI, apellido o nombre" autocomplete="off" />
+              <button type="button" class="filter-clear-btn" id="adminSoldFilterClear" aria-label="Limpiar búsqueda" title="Limpiar">×</button>
+            </div>
+            <div class="filter-status-wrap kebab-wrap">
+              <button type="button" class="kebab-btn filter-status-btn" id="adminSoldStatusFilterBtn" aria-expanded="false" aria-haspopup="menu" aria-controls="adminSoldStatusFilterMenu" title="Filtrar por estado">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span class="filter-icon-dot" aria-hidden="true"></span>
+              </button>
+              <div class="kebab-menu" id="adminSoldStatusFilterMenu" role="menu" hidden>
+                <button type="button" role="menuitemradio" aria-checked="false" data-sold-status="reserved" id="adminSoldFilterReserved">
+                  <span class="filter-opt-row"><span>Reservados</span><span class="filter-opt-check" aria-hidden="true">✓</span></span>
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-sold-status="paid" id="adminSoldFilterPaid">
+                  <span class="filter-opt-row"><span>Pagados</span><span class="filter-opt-check" aria-hidden="true">✓</span></span>
+                </button>
+              </div>
+            </div>
           </div>
           <div id="adminSoldList"></div>
         `;
 
         const filterInput = document.getElementById('adminSoldFilter');
         filterInput.value = adminSoldFilter;
+        const clearBtn = document.getElementById('adminSoldFilterClear');
+        clearBtn.disabled = !adminSoldFilter.trim();
         filterInput.addEventListener('input', () => {
           adminSoldFilter = filterInput.value;
+          clearBtn.disabled = !adminSoldFilter.trim();
+          persistAdminSoldFilters();
           renderAdminSoldList();
         });
 
-        document.getElementById('adminSoldFilterClear').addEventListener('click', () => {
-          adminSoldFilter = '';
-          filterInput.value = '';
-          filterInput.focus();
-          renderAdminSoldList();
+        clearBtn.addEventListener('click', () => {
+          setAdminSoldFilter('', true);
         });
 
-        document.getElementById('btnExportSold').addEventListener('click', exportSoldNumbersXlsx);
+        document.getElementById('adminSoldStatusFilterBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAdminSoldStatusFilterMenu();
+        });
+        document.getElementById('adminSoldFilterReserved').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setAdminSoldStatusFilter('reserved');
+        });
+        document.getElementById('adminSoldFilterPaid').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setAdminSoldStatusFilter('paid');
+        });
+        updateAdminSoldStatusFilterUi();
+
+        document.getElementById('adminSoldKebabBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAdminSoldKebabMenu();
+        });
+        document.getElementById('btnManualSold').addEventListener('click', () => {
+          closeAdminSoldKebabMenu();
+          openManualSoldModal();
+        });
+        document.getElementById('btnExportSold').addEventListener('click', () => {
+          closeAdminSoldKebabMenu();
+          exportSoldNumbersXlsx();
+        });
         document.getElementById('adminSoldBackRifas').addEventListener('click', () => {
+          closeAdminSoldKebabMenu();
+          flushAdminSoldFilters();
           adminSoldRaffleId = null;
           adminTab = 'rifas';
           renderAdmin();
@@ -2711,6 +3334,9 @@
         if (filterInput && filterInput.value !== adminSoldFilter) {
           filterInput.value = adminSoldFilter;
         }
+        const clearBtn = document.getElementById('adminSoldFilterClear');
+        if (clearBtn) clearBtn.disabled = !adminSoldFilter.trim();
+        updateAdminSoldStatusFilterUi();
       }
 
       renderAdminSoldList();
@@ -2744,6 +3370,20 @@
         profile.hidden = true;
       }
     });
+
+    document.getElementById('manualSoldSubmit').addEventListener('click', submitManualSoldRegistration);
+    document.getElementById('manualSoldCancel').addEventListener('click', closeManualSoldModal);
+    document.getElementById('overlayManualSold').addEventListener('click', (e) => {
+      if (e.target.id === 'overlayManualSold') closeManualSoldModal();
+    });
+    document.getElementById('manualSoldDni').addEventListener('input', () => {
+      const dni = document.getElementById('manualSoldDni').value.replace(/\D/g, '');
+      document.getElementById('manualSoldDni').value = dni;
+      if (dni.length < 7) {
+        document.getElementById('manualSoldDniHint').textContent = '';
+      }
+    });
+    document.getElementById('manualSoldDni').addEventListener('blur', lookupManualSoldDni);
 
     document.getElementById('sheetClose').addEventListener('click', () => closeOverlay('overlayNum'));
     document.getElementById('overlayNum').addEventListener('click', (e) => {
@@ -2781,6 +3421,10 @@
             requestSorteoDraw(Number(drawBtn.dataset.drawIndex), drawBtn.dataset.drawRepeat === '1');
             return;
           }
+        }
+        if (adminTab === 'vendidos') {
+          closeAdminSoldKebabMenu();
+          closeAdminSoldStatusFilterMenu();
         }
         closeAdminMenu();
       },

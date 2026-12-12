@@ -4,15 +4,16 @@ Aplicación de rifas para el club TyT.
 
 | Recurso | Ubicación |
 |---------|-----------|
-| Mock-up UX | `mockup/` · `docs/mockup-interactivo/` |
-| Requerimientos | `docs/REQUERIMIENTOS.md` |
+| Mock-up UX (canónico) | [`mockup/index.html`](mockup/index.html) |
+| Mock-up (copia en docs) | `docs/mockup-interactivo/` |
+| Requerimientos | [`docs/REQUERIMIENTOS.md`](docs/REQUERIMIENTOS.md) |
 | Base de datos | `docs/DISEÑO-BASE-DE-DATOS.md` |
 | **Arquitectura elegida** | `docs/ARQUITECTURA-DEPLOY.md` |
 
 ## Stack (producción)
 
 - **Neon** — PostgreSQL
-- **Cloudflare Pages** — frontend (`apps/web`)
+- **Cloudflare Pages** — frontend (`apps/web`, React + Ant Design, tema claro)
 - **Cloudflare Workers** — API (`apps/api`)
 
 ## Desarrollo local

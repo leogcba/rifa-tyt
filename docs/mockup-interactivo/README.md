@@ -1,6 +1,14 @@
 # Rifa TyT — Mock-up interactivo
 
-Copia de referencia del prototipo validado. Fuente equivalente en `mockup/` en la raíz del repositorio.
+Copia de referencia del prototipo validado.
+
+**Fuente canónica:** [`mockup/index.html`](../../mockup/index.html) en la raíz del repo. Tras cambios de UX, sincronizar con:
+
+```bash
+cp mockup/index.html docs/mockup-interactivo/index.html
+```
+
+Requisitos funcionales actualizados: [REQUERIMIENTOS.md](../REQUERIMIENTOS.md).
 
 ## Cómo abrir
 

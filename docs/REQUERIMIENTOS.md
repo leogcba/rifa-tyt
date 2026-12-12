@@ -1,10 +1,15 @@
 # Rifa TyT — Requerimientos funcionales
 
-Documento derivado del **mock-up interactivo** validado (`docs/mockup-interactivo/index.html`). Usar como referencia durante el diseño técnico y la implementación.
+Documento derivado del **mock-up interactivo** validado. Usar como referencia durante el diseño técnico y la implementación.
+
+| Artefacto | Ubicación |
+|-----------|-----------|
+| Mock-up canónico (desarrollo) | `mockup/index.html` |
+| Copia archivada en docs | `docs/mockup-interactivo/index.html` |
 
 **Referencia UX:** abrir el mock-up en móvil y contrastar cada flujo antes de cerrar criterios de aceptación.
 
-**Alcance del mock-up:** sin backend, sin autenticación real de admin ni de socios, persistencia en `localStorage`. La implementación debe cubrir seguridad, multi-rifa real y despliegue.
+**Alcance del mock-up:** sin backend, sin autenticación real de admin ni de socios; datos de demo y preferencias de UI en `localStorage` (clave `rifa-tyt-mockup-v5`). La implementación en `apps/web` + `apps/api` debe cubrir seguridad, multi-rifa real, persistencia server-side donde corresponda y despliegue.
 
 ---
 
@@ -14,6 +19,7 @@ Aplicación para gestionar rifas del club **TyT**: socios consultan una rifa act
 
 ### 1.1 Principios de UX (validados)
 
+- **UI:** librería **[Ant Design](https://ant.design/)** en `apps/web`; **solo tema claro** (sin dark mode ni conmutador de tema).
 - **Mobile first** en la parte pública (ancho ~430px, safe areas).
 - Grilla de números **sin scroll horizontal**; columnas configurables (4–15 por fila).
 - Estados visuales claros: **disponible**, **reservado**, **pagado**.
@@ -95,10 +101,11 @@ Archivo de despliegue (ej. `app.config.json`):
 Mostrar cuando exista **exactamente una rifa activa** (o la política acordada si hay cero activas):
 
 - Título y metadatos: nombre, fecha de sorteo, cantidad de números, números por fila, indicador de **venta cerrada** si aplica.
-- Card **Premios**: lista ordenada (una línea por premio).
-- Card **Precios**: texto libre multilínea (`precio` de la rifa). Ocultar si está vacío.
+- Card **Premios**: lista ordenada (una línea por premio). Si la tirada de ese premio ya se realizó, mostrar **número ganador** y **nombre del ganador** (apellido y nombre del socio dueño del número).
+- Card **Precio** (debajo de Premios): texto libre multilínea (`precio` de la rifa). **No mostrar** la card si `precio` está vacío.
 - **Leyenda** de colores y grilla del 1 a `cantidad`.
-- Texto de ayuda: tocar un número disponible para reservar.
+- Si `ventaCerrada` (**Cerrar venta de números**): leyenda **«Venta de números finalizada»** sobre la grilla; números **disponibles** en solo lectura (sin reserva); reservados/pagados siguen siendo consultables.
+- Texto de ayuda: tocar un número disponible para reservar (o mensaje acorde si la venta está cerrada).
 
 Si **no hay rifa activa**: mensaje informativo; sin grilla de números.
 
@@ -142,6 +149,7 @@ Si no hay datos de socio, mostrar identificación mínima por DNI.
 ## 5. Administración — navegación
 
 - Acceso únicamente por ruta **`/admin`** con cuenta habilitada.
+- **Vista inicial al entrar:** si hay **rifa activa**, abrir **Números vendidos** de esa rifa; si **no** hay rifa activa, abrir el listado de **Rifas**.
 - Menú principal (☰): **Rifas** y **Usuarios** (gestión de emails con permiso admin).
 - Desde cada rifa en el listado:
   - **Números vendidos**
@@ -176,7 +184,7 @@ Campos editables:
 | Nombre | texto | |
 | Fecha de la rifa | fecha | |
 | Premios | lista (una línea = un premio) | Orden define índice de tirada en sorteo |
-| Precio | texto multilínea | Visible en vista pública |
+| Precio | texto multilínea | Card **Precio** en público solo si el texto no está vacío (tras trim) |
 | Cantidad de números | entero | No reducir por debajo del mayor número ya reservado/pagado |
 | Números por fila | 4–15 | Solo afecta layout público |
 | Ganadores no reparticipan | boolean | Excluye números ya ganadores en otras tiradas del mismo sorteo |
@@ -194,6 +202,15 @@ Acciones:
 
 ## 7. Números vendidos (por rifa)
 
+### 7.1 Cabecera y acciones
+
+- Fila superior: **← Volver a Rifas** y menú **⋯** (*Más opciones*), desplegable:
+  - **Registro manual**
+  - **Exportar XLSX**
+- No mostrar botones sueltos de registro/export en la misma fila que la búsqueda (van en el menú ⋯).
+
+### 7.2 Listado por socio
+
 Vista agrupada por **socio** (orden: apellido, nombre, DNI).
 
 Por cada número reservado o pagado del socio:
@@ -205,13 +222,41 @@ Por cada número reservado o pagado del socio:
   - **Deshacer pago** (solo si pagado) → vuelve a reservado.
   - **Cancelar reserva** (solo si reservado) → número libre.
 
-**Filtro** único (placeholder: número, DNI, apellido o nombre):
+### 7.3 Búsqueda y filtros
+
+**Búsqueda** (placeholder: número, DNI, apellido o nombre):
 
 - Comparación **sin acentos** y **case insensitive** para nombres/apellidos.
 - Coincidencia por subcadena en DNI y número.
-- Al re-renderizar, **preservar foco y valor** del campo de filtro.
+- Botón **×** (*Limpiar*) **dentro** del campo, a la derecha; deshabilitado si el campo está vacío.
+- Al re-renderizar, **preservar foco y valor** del campo de búsqueda.
 
-**Exportar XLSX** (rifa seleccionada):
+**Filtro por estado** (botón con ícono de filtro, junto a la búsqueda):
+
+- Desplegable con **Reservados** y **Pagados** (selección exclusiva; volver a elegir la misma opción la desactiva).
+- Sin opción de estado seleccionada: se listan **reservados y pagados**.
+- Con una opción activa: solo ese estado; el ícono muestra un **punto verde**; sin filtro de estado, el ícono sin decoración.
+- La búsqueda por texto y el filtro por estado se combinan.
+- **Persistencia (mock):** búsqueda y filtro por estado en `filterPrefs.adminSold[rifaId]` dentro de `localStorage`; se restauran al volver a Números vendidos o al reabrir el panel.
+- **Persistencia (implementación):** mismo comportamiento para el admin (p. ej. `localStorage` en el navegador o preferencias por usuario en servidor); clave por **rifa**.
+
+### 7.4 Registro manual
+
+Flujo para socios con poca familiaridad tecnológica (admin registra reserva en su nombre):
+
+- Acceso: menú **⋯** → **Registro manual** (modal).
+- **No** disponible si la rifa tiene **Cerrar venta de números** activo.
+- Campos:
+  - **DNI** (7–8 dígitos). Al perder foco (`blur`): si el socio existe, **autocompletar** apellido y nombre y mostrar mensaje; si no, indicar socio nuevo.
+  - Apellido y nombre (obligatorios; editables si es socio nuevo).
+  - **Grilla** de la rifa (como la pública): solo números **disponibles** son seleccionables; **selección múltiple** simultánea (resaltar selección).
+- **Registrar reserva:** confirmación con lista de números; crear reservas para todos los seleccionados; actualizar socio si hace falta.
+- Tras confirmar: cargar el **DNI** en el campo de **búsqueda** de Números vendidos para que el admin vea los chips y pueda **Marcar como pagado**.
+- Cerrar modal y refrescar listado.
+
+### 7.5 Exportar
+
+**Exportar XLSX** (rifa seleccionada), desde menú **⋯**:
 
 - Columnas: `Número`, `Nombre` (apellido, nombre), `Estado` (`Reservado` / `Pagado`).
 - Archivo: `rifa-tyt-vendidos-{nombre-rifa}.xlsx`.
@@ -240,9 +285,17 @@ Por cada número reservado o pagado del socio:
 - **Animación** ~5 segundos con números aleatorios del pool y barra de progreso; luego mostrar ganador (número y nombre del socio).
 - Persistir: número ganador, premio, nombre ganador, `drawnAt`, historial de sorteados con estado `ganador` / `anulado`.
 
-### 8.4 UI de resultados
+### 8.4 UI de resultados (admin)
 
 - Por premio: estado actual, botones según reglas, historial de chips en la tirada.
+
+### 8.5 Reflejo en vista pública
+
+- Tras una tirada con ganador válido, en la card **Premios** de la rifa **activa** (misma rifa), por cada premio sorteado mostrar:
+  - Texto del premio (sin cambios).
+  - Línea **Ganador: #número · Apellido, Nombre** del socio titular del número (según estado persistido del número y socio).
+- Si el premio aún no se sorteó, no mostrar línea de ganador.
+- Actualizar al refrescar la vista pública o tras sortear desde admin (rifa activa).
 
 ---
 
@@ -310,10 +363,23 @@ adminEmails: string[]   // emails con rol administrador (sin incluir super, que 
 superAdministratorEmail: string
 ```
 
+### 9.9 Preferencias de UI — filtros admin (cliente / mock)
+
+```
+filterPrefs: {
+  adminSold: {
+    [rifaId]: { search: string, status: null | 'reserved' | 'paid' }
+  }
+}
+```
+
+Solo afecta la experiencia del panel (no reglas de negocio). En producción puede omitirse en BD y persistirse en el cliente.
+
 ---
 
 ## 10. Requerimientos no funcionales (implementación)
 
+- **Stack UI:** React + **Ant Design**, **solo tema claro** (`apps/web/src/theme.ts`); equivalencia funcional con el mock-up en componentes Ant Design.
 - **Responsive** público; admin usable en móvil y desktop.
 - **Accesibilidad:** modales con `role="dialog"`, `aria-modal`, etiquetas en formularios.
 - **i18n:** español (Argentina) para fechas (`dd/mm/yyyy`, `toLocaleString('es-AR')`).
@@ -340,8 +406,12 @@ superAdministratorEmail: string
 - [ ] `/admin`: login social; solo emails admin/super; denegación para el resto.
 - [ ] Config: superadmin en archivo; no editable en UI.
 - [ ] Admin → Usuarios: alta por email; super gestiona lista; demo de primer login completa datos.
-- [ ] Público: rifa activa, reserva, mensajes, cambiar usuario según mock-up.
-- [ ] Admin: rifas, vendidos, sorteo, export XLSX según mock-up.
+- [ ] Público: premios con ganadores post-sorteo, precio condicional, venta cerrada (grilla read-only + leyenda), reserva y mensajes según mock-up.
+- [ ] Admin: entrada a **Números vendidos** si hay rifa activa; si no, **Rifas**.
+- [ ] Admin vendidos: búsqueda (× integrado), filtro estado (ícono + punto verde), persistencia de filtros por rifa.
+- [ ] Admin vendidos: menú ⋯ (registro manual + export), registro manual multi-número y filtro por DNI tras registrar.
+- [ ] Admin: rifas, sorteo, export XLSX según mock-up.
+- [ ] Front de producción: Ant Design, tema claro únicamente.
 
 ---
 
@@ -351,3 +421,4 @@ superAdministratorEmail: string
 |-------|--------|
 | 2025-12-11 | Versión inicial tras validación del mock-up interactivo v4 (`rifa-tyt-mockup-v4`). |
 | 2025-12-12 | Rutas `/` y `/admin`, identidad por DNI, usuarios admin, config superadmin, login social compartido (mock-up v5). |
+| 2026-12-12 | Público: precio condicional, ganadores en premios, venta cerrada read-only. Admin vendidos: menú ⋯, registro manual, filtros persistentes, vista inicial vendidos. UI implementación: Ant Design tema claro. |

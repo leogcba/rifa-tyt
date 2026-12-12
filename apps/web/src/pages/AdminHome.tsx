@@ -1,10 +1,16 @@
+import { Card, Typography } from 'antd';
+
+const { Title, Paragraph } = Typography;
+
 export function AdminHome() {
   return (
-    <main className="page">
-      <h1>Administración</h1>
-      <p className="muted">
+    <Card>
+      <Title level={3} style={{ marginTop: 0 }}>
+        Administración
+      </Title>
+      <Paragraph type="secondary" style={{ marginBottom: 0 }}>
         Ruta <code>/admin</code>. El acceso exige login social y email autorizado (ver requerimientos).
-      </p>
-    </main>
+      </Paragraph>
+    </Card>
   );
 }

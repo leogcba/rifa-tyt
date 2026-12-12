@@ -2,8 +2,8 @@
 
 Prototipo HTML (mobile first) para validar flujos antes de implementar la app.
 
-**Copia en documentación:** `docs/mockup-interactivo/`  
-**Requerimientos:** `docs/REQUERIMIENTOS.md`
+**Requerimientos (fuente de verdad):** [`docs/REQUERIMIENTOS.md`](../docs/REQUERIMIENTOS.md)  
+**Copia archivada:** sincronizar con `cp mockup/index.html docs/mockup-interactivo/index.html`
 
 ## Cómo abrir
 
@@ -27,8 +27,9 @@ Sin servidor: en la barra del prototipo usá el enlace **abrir** o abrí `admin/
 
 ## Rutas (comportamiento del producto)
 
-- **Pública:** solo grilla y reservas; no hay acceso al panel admin desde la UI pública (sin toggle).
+- **Pública:** solo grilla y reservas; no hay acceso al panel admin desde la UI pública.
 - **`/admin`:** login social (mismo que socios); solo emails **SuperAdministrador** (`app.config.json`) o **administradores** listados en **Usuarios**.
+- Al entrar a `/admin`: si hay rifa activa → **Números vendidos**; si no → **Rifas**.
 
 ## Demo rápido admin
 
@@ -41,12 +42,27 @@ Config: `app.config.json` (ver `app.config.example.json`). SuperAdministrador no
 
 ## Qué incluye
 
-- Vista pública: premios, precios, grilla, reserva, login social, DNI, card de socio, **Cambiar usuario**.
-- Vista admin: rifas, **Usuarios** (emails admin), editar rifa, números vendidos, sorteo, export XLSX.
-- Persistencia en `localStorage` (`rifa-tyt-mockup-v5`).
+### Público
+
+- Premios (con **ganador** por premio ya sorteado), **Precio** solo si hay texto, grilla, reserva, login social, DNI, card de socio, **Cambiar usuario**.
+- **Venta cerrada:** leyenda «Venta de números finalizada», disponibles en solo lectura.
+
+### Admin
+
+- Rifas, **Usuarios**, editar rifa, **Números vendidos**, sorteo, export XLSX.
+- Vendidos: búsqueda con **×**, filtro **Reservados/Pagados** (ícono + punto verde), filtros **persistentes por rifa** en `localStorage`.
+- Menú **⋯**: **Registro manual** (multi-número, lookup DNI) y exportar.
+
+### Implementación real
+
+- `apps/web`: **Ant Design**, solo **tema claro** (equivalente funcional a este mock).
+
+## Persistencia
+
+- Datos de demo y `filterPrefs.adminSold` en `localStorage` (`rifa-tyt-mockup-v5`).
 
 ## Notas
 
-- La grilla usa la rifa **activa**.
+- La grilla pública usa la rifa **activa**.
 - Varios perfiles sociales pueden compartir el mismo **DNI** (identidad única del socio).
 - Este mock-up **no** incluye backend ni OAuth real.

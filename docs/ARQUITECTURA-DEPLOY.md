@@ -5,7 +5,7 @@
 | Capa | Servicio | Código / notas |
 |------|-----------|----------------|
 | **Base de datos** | [Neon](https://neon.tech) PostgreSQL | `db/migrations/`, `DATABASE_URL` |
-| **Frontend** | [Cloudflare Pages](https://pages.cloudflare.com) | `apps/web` (Vite + React) |
+| **Frontend** | [Cloudflare Pages](https://pages.cloudflare.com) | `apps/web` (Vite + React + **Ant Design**, solo tema claro) |
 | **API** | [Cloudflare Workers](https://workers.cloudflare.com) | `apps/api` — **Hono** (TypeScript) + `@neondatabase/serverless` |
 
 **Mismo dominio en producción:** Pages sirve `/` y `/admin`; ruta **`/api/*`** en Cloudflare apunta al Worker (sin CORS, cookies same-site).
@@ -15,6 +15,8 @@
 **Repositorio:** monorepo npm workspaces — ver `README.md` en la raíz.
 
 **Deploy:** CI/CD gratuito con **GitHub Actions** → ver [DEPLOY-CICD.md](./DEPLOY-CICD.md).
+
+**UI producto:** mock-up HTML en `mockup/` define flujos y copy; la app en `apps/web` los implementa con **Ant Design** y **solo tema claro** (ver [REQUERIMIENTOS.md](./REQUERIMIENTOS.md) §1.1 y §10).
 
 ---
 
@@ -184,5 +186,5 @@ No es “hosting”, pero afecta arquitectura:
 
 1. ~~Monorepo + migraciones~~ (inicial en repo).
 2. OAuth real y sesión en Worker.
-3. Portar flujos del mock-up a `apps/web` consumiendo `/api/*`.
+3. Portar flujos del mock-up a `apps/web` (Ant Design, tema claro) consumiendo `/api/*`.
 4. Páginas: build `apps/web/dist`; Worker route `/api/*`.

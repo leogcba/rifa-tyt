@@ -1,8 +1,16 @@
+import { Card, Typography } from 'antd';
+
+const { Title, Paragraph } = Typography;
+
 export function PublicHome() {
   return (
-    <main className="page">
-      <h1>Vista pública</h1>
-      <p className="muted">Implementación en curso según el mock-up en /docs y /mockup.</p>
-    </main>
+    <Card>
+      <Title level={3} style={{ marginTop: 0 }}>
+        Vista pública
+      </Title>
+      <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+        Implementación en curso según el mock-up en <code>/docs</code> y <code>/mockup</code>.
+      </Paragraph>
+    </Card>
   );
 }
