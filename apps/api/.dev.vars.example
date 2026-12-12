@@ -1,0 +1,4 @@
+# Copiar a apps/api/.dev.vars (no commitear)
+DATABASE_URL=postgresql://USER:PASSWORD@ep-xxx.region.aws.neon.tech/neondb?sslmode=require
+SUPER_ADMIN_EMAIL=admin@tyt.org
+SESSION_SECRET=generar-un-string-largo-aleatorio

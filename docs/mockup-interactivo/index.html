@@ -1,0 +1,2806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Rifa TyT — Mock-up interactivo</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #fff;
+      --text: #1a2332;
+      --muted: #5c6b7a;
+      --border: #dde3ea;
+      --primary: #0d6e4f;
+      --primary-dark: #095a40;
+      --danger: #c62828;
+      --warning: #f9a825;
+      --free: #2e7d32;
+      --free-bg: #e8f5e9;
+      --reserved: #f57f17;
+      --reserved-bg: #fff8e1;
+      --paid: #c62828;
+      --paid-bg: #ffebee;
+      --admin-accent: #1565c0;
+      --shadow: 0 2px 12px rgba(26, 35, 50, 0.08);
+      --radius: 12px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #e8ecf0;
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .prototype-bar {
+      width: 100%;
+      max-width: 430px;
+      background: #1a2332;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .prototype-bar label { opacity: 0.85; }
+    .prototype-bar select, .prototype-bar button {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+    .prototype-bar button.mode {
+      background: #334155;
+      color: #fff;
+    }
+    .prototype-bar button.mode.active { background: var(--primary); }
+    .prototype-bar button.mode.admin.active { background: var(--admin-accent); }
+
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      min-height: calc(100dvh - 52px);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+
+    .screen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+    .screen.active { display: flex; }
+
+    header.app-header {
+      background: var(--surface);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    header.app-header h1 { font-size: 1.15rem; font-weight: 700; }
+    header.app-header p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    header.app-header.admin h1 { color: var(--admin-accent); }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+    .content.has-sticky-footer { padding-bottom: 88px; }
+
+    .info-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      font-size: 0.9rem;
+    }
+    .info-card strong { display: block; margin-bottom: 6px; }
+    .info-card ul { margin-left: 18px; color: var(--muted); font-size: 0.85rem; }
+
+    .grid-wrap {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .grid-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend { display: inline-flex; align-items: center; gap: 4px; }
+    .legend i {
+      width: 12px; height: 12px; border-radius: 3px; display: inline-block;
+    }
+
+    .grid-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
+    .number-grid {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    .num-cell {
+      aspect-ratio: 1;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 0;
+      border: none;
+      border-radius: 6px;
+      font-size: clamp(7px, 2.2vw, 11px);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+      padding: 0;
+      overflow: hidden;
+    }
+    .num-cell:hover { transform: scale(1.04); }
+    .num-cell.hidden-filter { display: none; }
+    .num-cell.free { background: var(--free-bg); color: var(--free); border: 1px solid #a5d6a7; }
+    .num-cell.reserved { background: var(--reserved-bg); color: var(--reserved); border: 1px solid #ffe082; }
+    .num-cell.paid { background: var(--paid-bg); color: var(--paid); border: 1px solid #ef9a9a; }
+    .num-cell.selected-pick { outline: 3px solid var(--primary); outline-offset: 1px; }
+
+    .sticky-footer {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      background: linear-gradient(transparent, var(--bg) 20%, var(--bg));
+      pointer-events: none;
+      z-index: 50;
+    }
+    .sticky-footer button {
+      pointer-events: auto;
+      width: 100%;
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(13, 110, 79, 0.35);
+    }
+    .sticky-footer button:active { background: var(--primary-dark); }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--surface);
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 0;
+    }
+    .form-group .hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 8px 12px; font-size: 0.8rem; flex: 0 1 auto; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .member-readonly {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      border-left: 4px solid var(--primary);
+    }
+    .member-readonly dt { color: var(--muted); font-size: 0.75rem; }
+    .member-readonly dd { font-weight: 600; margin-bottom: 8px; }
+    .user-num-lists { margin-top: 10px; font-size: 0.85rem; }
+    .user-num-lists dt { color: var(--muted); font-size: 0.75rem; margin-top: 8px; }
+    .user-num-lists dd { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .user-num-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .user-num-pill.res { background: var(--reserved-bg); color: var(--reserved); }
+    .user-num-pill.paid { background: var(--paid-bg); color: var(--paid); }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .social-btn.google { border-color: #dadce0; }
+    .social-btn.microsoft { border-color: #8c8c8c; }
+    .social-btn.apple { background: #000; color: #fff; border-color: #000; }
+    .sheet-actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .sheet-actions-row .btn { flex: 1; margin-top: 0; }
+
+    .search-box { margin-bottom: 12px; }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 35, 50, 0.45);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    #overlaySorteoAnim { z-index: 2500; }
+    #overlayConfirm { z-index: 2600; }
+    #overlaySocialLogin { z-index: 2550; }
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border-radius: 16px 16px 0 0;
+      padding: 20px;
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet h3 { font-size: 1.1rem; margin-bottom: 12px; }
+    .sheet p { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .sheet .btn { width: 100%; margin-top: 8px; }
+
+    header.app-header.admin { position: relative; }
+    .admin-header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .admin-menu-btn {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 1.25rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .admin-menu-btn[aria-expanded="true"] {
+      background: #e3f2fd;
+      border-color: var(--admin-accent);
+    }
+    .admin-menu-panel {
+      position: absolute;
+      top: calc(100% - 4px);
+      right: 16px;
+      left: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(26, 35, 50, 0.12);
+      z-index: 60;
+      overflow: hidden;
+    }
+    .admin-menu-panel button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .admin-menu-panel button:last-child { border-bottom: none; }
+    .admin-menu-panel button.active {
+      background: #e3f2fd;
+      color: var(--admin-accent);
+      font-weight: 600;
+    }
+    .admin-menu-panel button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+    .filter-row input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--surface);
+    }
+    .filter-row .btn { flex: 0 0 auto; min-width: 72px; }
+
+    .num-chip .chip-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+    .num-chip .chip-actions button {
+      font-size: 0.7rem;
+      padding: 5px 8px;
+    }
+    .num-chip .chip-actions button.btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .sheet.sheet-scroll {
+      max-height: min(85dvh, 720px);
+      overflow-y: auto;
+    }
+    .sheet .preview-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .list-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+    .list-card .meta { font-size: 0.8rem; color: var(--muted); }
+    .list-card.list-card-active {
+      border: 2px solid #90caf9;
+      background: #f3f9ff;
+      box-shadow: 0 4px 16px rgba(21, 101, 192, 0.12);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge.active { background: #e3f2fd; color: var(--admin-accent); }
+    .badge.inactive { background: #eceff1; color: var(--muted); }
+
+    .user-group {
+      background: var(--surface);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .user-group header {
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .user-group .nums {
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .num-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f4f6f8;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      min-width: 120px;
+    }
+    .num-chip .chip-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .num-chip button {
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    .num-chip.paid-chip span.status { color: var(--paid); font-weight: 600; }
+    .num-chip .chip-meta {
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .sold-toolbar {
+      margin-bottom: 14px;
+    }
+    .sold-toolbar .btn { width: 100%; }
+
+    .draw-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+    .draw-card .premio { font-weight: 600; margin-bottom: 8px; }
+    .draw-card .result {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .draw-card .result strong { color: var(--admin-accent); font-size: 1.05rem; }
+    .draw-card.won { border-left: 4px solid var(--admin-accent); }
+    .draw-history {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 8px 0 10px;
+      line-height: 1.5;
+    }
+    .draw-history span {
+      display: inline-block;
+      margin: 0 6px 4px 0;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f4f6f8;
+    }
+    .draw-history .estado-anulado {
+      text-decoration: line-through;
+      background: #fff3e0;
+      color: #e65100;
+    }
+    .draw-history .estado-ganador {
+      background: #e3f2fd;
+      color: var(--admin-accent);
+      font-weight: 600;
+    }
+
+    .overlay.sorteo-overlay-center {
+      align-items: center;
+    }
+    .sorteo-anim-sheet {
+      border-radius: 16px;
+      text-align: center;
+      width: 100%;
+      max-width: 430px;
+    }
+    .sorteo-anim-num {
+      font-size: 4rem;
+      font-weight: 800;
+      color: var(--admin-accent);
+      margin: 24px 0;
+      min-height: 1.2em;
+      line-height: 1;
+    }
+    .sorteo-anim-sheet .premio-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    #sorteoAnimClose { display: none; margin-top: 8px; }
+    .sorteo-progress-wrap {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin: 8px 0 20px;
+      overflow: hidden;
+    }
+    .sorteo-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--admin-accent), #42a5f5);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    .check-row input { margin-top: 3px; flex-shrink: 0; }
+    .check-row.disabled { opacity: 0.5; }
+
+    .admin-block-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 20px 0 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #1a2332;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      z-index: 300;
+      opacity: 0;
+      transition: transform 0.25s, opacity 0.25s;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @media (min-width: 500px) {
+      body { padding: 20px 0; }
+      .phone { min-height: 780px; border-radius: 20px; overflow: hidden; }
+      .sticky-footer { border-radius: 0 0 20px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <template id="demoNote" hidden>
+    Mock-up con datos de ejemplo. Los cambios en Admin afectan la vista pública.
+  </template>
+
+  <nav class="prototype-bar" aria-label="Ruta del prototipo">
+    <span><strong>Rifa TyT</strong> · prototipo</span>
+    <span id="prototypeRouteHint" style="font-size:11px;opacity:0.9;"></span>
+  </nav>
+
+  <div class="phone" id="phone">
+    <!-- ========== PÚBLICO: Pantalla 1 ========== -->
+    <section class="screen active" id="pub-home" data-flow="public">
+      <header class="app-header">
+        <h1 id="pubRaffleTitle">Rifa TyT 2026</h1>
+        <p id="pubRaffleMeta">Sorteo: 15/03/2026 · 500 números</p>
+      </header>
+      <div class="content">
+        <div id="pubUserCardWrap"></div>
+        <div class="info-card" id="pubPrizesCard">
+          <strong>Premios</strong>
+          <ul id="pubPrizesList"></ul>
+        </div>
+        <div class="info-card" id="pubPrecioCard" hidden>
+          <strong>Precios</strong>
+          <p id="pubPrecioText" style="margin:0;white-space:pre-line;font-size:0.9rem;color:var(--muted);"></p>
+        </div>
+        <div class="grid-wrap">
+          <div class="grid-label">
+            <span class="legend"><i style="background:var(--free-bg);border:1px solid #a5d6a7"></i> Disponible</span>
+            <span class="legend"><i style="background:var(--reserved-bg);border:1px solid #ffe082"></i> Reservado</span>
+            <span class="legend"><i style="background:var(--paid-bg);border:1px solid #ef9a9a"></i> Pagado</span>
+          </div>
+          <div class="number-grid" id="pubHomeGrid" role="grid" aria-label="Números de la rifa"></div>
+        </div>
+        <p style="font-size:0.75rem;color:var(--muted);margin-top:12px;text-align:center;">
+          Tocá un número disponible para reservarlo.
+        </p>
+      </div>
+    </section>
+
+    <!-- Legacy screens (no usadas en el flujo público) -->
+    <section class="screen" id="pub-dni" data-flow="public" hidden>
+      <header class="app-header">
+        <h1>Identificación del socio</h1>
+        <p>Ingresá tu DNI para continuar</p>
+      </header>
+      <div class="content">
+        <div class="form-group">
+          <label for="inputDni">DNI de socio</label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" id="inputDni" placeholder="Ej: 30123456" autocomplete="off" />
+          <p class="hint">Entre 7 y 8 dígitos numéricos</p>
+        </div>
+        <div class="form-group">
+          <label for="inputApellido">Apellido</label>
+          <input type="text" id="inputApellido" placeholder="Apellido" />
+        </div>
+        <div class="form-group">
+          <label for="inputNombre">Nombre</label>
+          <input type="text" id="inputNombre" placeholder="Nombre" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btnDniBack">Volver</button>
+          <button type="button" class="btn btn-primary" id="btnDniContinue">Continuar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PÚBLICO: Pantalla 3 — Elegir número -->
+    <section class="screen" id="pub-pick" data-flow="public" hidden>
+      <header class="app-header">
+        <h1>Elegir número</h1>
+        <p id="pickHeaderSub">Seleccioná un número disponible</p>
+      </header>
+      <div class="content has-sticky-footer" style="padding-bottom:100px;">
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnChangeUser">Cambiar de usuario</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnGoHome">Inicio</button>
+        </div>
+        <dl class="member-readonly" id="memberReadonly"></dl>
+        <div class="form-group search-box">
+          <label for="inputSearchNum">Buscar número</label>
+          <input type="text" inputmode="numeric" id="inputSearchNum" placeholder="Ej: 42, 123…" />
+        </div>
+        <div class="grid-wrap">
+          <div class="grid-label">
+            <span class="legend"><i style="background:var(--free-bg);border:1px solid #a5d6a7"></i> Libre</span>
+            <span class="legend"><i style="background:var(--reserved-bg);border:1px solid #ffe082"></i> Reservado</span>
+            <span class="legend"><i style="background:var(--paid-bg);border:1px solid #ef9a9a"></i> Pagado</span>
+          </div>
+          <div class="number-grid" id="pubPickGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ADMIN ========== -->
+    <section class="screen" id="admin-main" data-flow="admin">
+      <header class="app-header admin">
+        <div class="admin-header-top">
+          <div>
+            <h1>Administración</h1>
+            <p id="adminSectionLabel">Números vendidos</p>
+          </div>
+          <button type="button" class="admin-menu-btn" id="btnAdminMenu" aria-expanded="false" aria-controls="adminMenuPanel" aria-label="Menú de administración">☰</button>
+        </div>
+        <div class="admin-menu-panel" id="adminMenuPanel" hidden>
+          <button type="button" data-admin-tab="rifas">Rifas</button>
+          <button type="button" data-admin-tab="usuarios">Usuarios</button>
+        </div>
+      </header>
+      <div class="content">
+        <div id="adminTabRifas"></div>
+        <div id="adminTabUsuarios" hidden></div>
+        <div id="adminTabEditar" hidden></div>
+        <div id="adminTabVendidos" hidden></div>
+        <div id="adminTabSorteo" hidden></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pop-up número -->
+  <div class="overlay" id="overlayNum" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="sheetTitle">Número</h3>
+      <p id="sheetBody"></p>
+      <div id="sheetActions"></div>
+      <button type="button" class="btn btn-secondary" id="sheetClose">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlaySocialLogin" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="socialLoginTitle">Iniciar sesión</h3>
+      <p id="socialLoginHint" style="font-size:0.85rem;color:var(--muted);margin-bottom:14px;">
+        Elegí un proveedor para continuar con la reserva.
+      </p>
+      <div id="socialProvidersStep">
+        <button type="button" class="social-btn google" data-social-provider="google">Continuar con Google</button>
+        <button type="button" class="social-btn microsoft" data-social-provider="microsoft">Continuar con Microsoft</button>
+        <button type="button" class="social-btn apple" data-social-provider="apple">Continuar con Apple</button>
+      </div>
+      <div id="socialDniStep" hidden>
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">Es tu primera vez: ingresá tu DNI de socio.</p>
+        <div class="form-group">
+          <label for="socialDniInput">DNI</label>
+          <input type="text" inputmode="numeric" maxlength="8" id="socialDniInput" placeholder="7 u 8 dígitos" />
+        </div>
+        <div id="socialDniProfile" hidden class="form-group" style="font-size:0.85rem;color:var(--muted);"></div>
+        <button type="button" class="btn btn-primary" id="socialDniContinue" style="width:100%;">Continuar</button>
+      </div>
+      <button type="button" class="btn btn-secondary" id="socialLoginCancel" style="width:100%;margin-top:10px;">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Confirmación -->
+  <div class="overlay" id="overlayConfirm">
+    <div class="sheet">
+      <h3 id="confirmTitle">Confirmar</h3>
+      <p id="confirmBody"></p>
+      <button type="button" class="btn btn-primary" id="confirmOk">Confirmar</button>
+      <button type="button" class="btn btn-secondary" id="confirmCancel">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayAdminPreview" role="dialog" aria-modal="true">
+    <div class="sheet sheet-scroll">
+      <h3>Vista previa de grilla</h3>
+      <p class="preview-meta" id="adminPreviewMeta"></p>
+      <div class="grid-wrap" style="margin-bottom:12px;">
+        <div class="grid-label">
+          <span class="legend"><i style="background:var(--free-bg);border:1px solid #a5d6a7"></i> Libre</span>
+          <span class="legend"><i style="background:var(--reserved-bg);border:1px solid #ffe082"></i> Reservado</span>
+          <span class="legend"><i style="background:var(--paid-bg);border:1px solid #ef9a9a"></i> Pagado</span>
+        </div>
+        <div class="number-grid" id="adminPreviewGrid"></div>
+      </div>
+      <button type="button" class="btn btn-secondary" id="adminPreviewClose">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="overlay sorteo-overlay-center" id="overlaySorteoAnim" role="dialog" aria-modal="true">
+    <div class="sheet sorteo-anim-sheet">
+      <p class="premio-label" id="sorteoAnimPremio"></p>
+      <h3 id="sorteoAnimTitle">Sorteando…</h3>
+      <div class="sorteo-progress-wrap" aria-hidden="true">
+        <div class="sorteo-progress-bar" id="sorteoAnimProgress"></div>
+      </div>
+      <div class="sorteo-anim-num" id="sorteoAnimNum">—</div>
+      <p id="sorteoAnimSub" style="font-size:0.85rem;color:var(--muted);min-height:1.25em;"></p>
+      <button type="button" class="btn btn-primary" id="sorteoAnimClose">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    const STORAGE_KEY = 'rifa-tyt-mockup-v5';
+
+    /** Equivalente al archivo de configuración (en producción: app.config.json). */
+    let APP_CONFIG = {
+      superAdministratorEmail: 'admin@tyt.org',
+    };
+
+    const defaultMembers = {
+      '30123456': { apellido: 'González', nombre: 'Laura' },
+      '28990123': { apellido: 'Pérez', nombre: 'Martín' },
+      '35678901': { apellido: 'Rodríguez', nombre: 'Ana' },
+    };
+
+    function emptyNumber() {
+      return { status: 'free', dni: null, reservedAt: null, paidAt: null };
+    }
+
+    function defaultState() {
+      const numbers = {};
+      for (let i = 1; i <= 500; i++) numbers[i] = emptyNumber();
+      const demoReservedAt = '2026-02-10T14:30:00.000Z';
+      const demoPaidAt = '2026-02-18T18:15:00.000Z';
+      numbers[7] = { status: 'reserved', dni: '30123456', reservedAt: demoReservedAt, paidAt: null };
+      numbers[42] = {
+        status: 'paid',
+        dni: '28990123',
+        reservedAt: '2026-01-05T11:00:00.000Z',
+        paidAt: demoPaidAt,
+      };
+      numbers[100] = { status: 'reserved', dni: '35678901', reservedAt: '2026-02-12T09:20:00.000Z', paidAt: null };
+      numbers[256] = {
+        status: 'paid',
+        dni: '30123456',
+        reservedAt: '2026-02-01T16:45:00.000Z',
+        paidAt: '2026-02-20T12:00:00.000Z',
+      };
+
+      return {
+        rifas: [
+          {
+            id: 'r1',
+            nombre: 'Rifa TyT 2026',
+            fecha: '2026-03-15',
+            premios: ['1° Auto 0km', '2° Viaje a Bariloche', '3° Smart TV 55"'],
+            precio: 'Número único: $5.000\nPack 3 números: $12.000',
+            cantidad: 500,
+            numsPorFila: 10,
+            activa: true,
+            permitirRepetirTirada: false,
+            eliminarNumeroAnteriorSorteo: true,
+            ventaCerrada: false,
+            sorteoDesactivado: false,
+            ganadoresNoReparticipan: true,
+            sorteoTiradas: [null, null, null],
+          },
+          {
+            id: 'r2',
+            nombre: 'Rifa fin de año 2025',
+            fecha: '2025-12-20',
+            premios: ['Cena para 4'],
+            precio: 'Número: $2.000',
+            cantidad: 200,
+            numsPorFila: 8,
+            activa: false,
+            permitirRepetirTirada: false,
+            eliminarNumeroAnteriorSorteo: true,
+            ventaCerrada: true,
+            sorteoDesactivado: false,
+            ganadoresNoReparticipan: false,
+            sorteoTiradas: [null],
+          },
+        ],
+        numbers,
+        members: { ...defaultMembers },
+        session: {
+          loggedIn: false,
+          provider: null,
+          email: null,
+          dni: null,
+          apellido: '',
+          nombre: '',
+        },
+        pendingReserveNum: null,
+        socialProfiles: {},
+        adminEmails: ['organizador@tyt.club'],
+      };
+    }
+
+    function migrateState(raw) {
+      if (!raw || !Array.isArray(raw.rifas)) return defaultState();
+      raw.rifas.forEach((r) => {
+        if (r.precio === undefined) r.precio = '';
+        if (r.permitirRepetirTirada === undefined) r.permitirRepetirTirada = false;
+        if (r.eliminarNumeroAnteriorSorteo === undefined) r.eliminarNumeroAnteriorSorteo = true;
+        if (r.ventaCerrada === undefined) r.ventaCerrada = false;
+        if (r.sorteoDesactivado === undefined) r.sorteoDesactivado = false;
+        if (r.ganadoresNoReparticipan === undefined) r.ganadoresNoReparticipan = false;
+        if (!Array.isArray(r.sorteoTiradas)) r.sorteoTiradas = [];
+        syncTiradasArray(r);
+        r.sorteoTiradas.forEach((t) => normalizeTiradaEntry(t));
+      });
+      const numbers = raw.numbers || {};
+      Object.keys(numbers).forEach((key) => {
+        const n = numbers[key];
+        if (n.reservedAt === undefined) {
+          n.reservedAt = n.status !== 'free' ? new Date().toISOString() : null;
+        }
+        if (n.paidAt === undefined) {
+          n.paidAt = n.status === 'paid' ? new Date().toISOString() : null;
+        }
+        if (n.status === 'free') {
+          n.reservedAt = null;
+          n.paidAt = null;
+          n.dni = null;
+        }
+        if (n.status === 'reserved') n.paidAt = null;
+      });
+      raw.numbers = numbers;
+      if (!raw.session) {
+        raw.session = defaultState().session;
+      } else {
+        raw.session.loggedIn = raw.session.loggedIn ?? !!raw.session.dni;
+        raw.session.provider = raw.session.provider ?? null;
+        raw.session.email = raw.session.email ?? null;
+      }
+      if (raw.pendingReserveNum === undefined) raw.pendingReserveNum = null;
+      if (!raw.socialProfiles) raw.socialProfiles = {};
+      if (!Array.isArray(raw.adminEmails)) raw.adminEmails = [];
+      Object.values(raw.socialProfiles).forEach((p) => {
+        if (p && p.dni && (!p.nombre || !p.apellido)) {
+          const m = raw.members?.[p.dni];
+          if (m) {
+            p.nombre = p.nombre || m.nombre;
+            p.apellido = p.apellido || m.apellido;
+          }
+        }
+      });
+      return raw;
+    }
+
+    let state = loadState();
+    let confirmCallback = null;
+    let pendingSocialProvider = null;
+    /** 'reserve' = login para reservar; 'switch' = tras Cambiar usuario */
+    let socialLoginContext = 'reserve';
+
+    const SOCIAL_MOCK_PROFILE = {
+      google: { email: 'socio@gmail.com', nombre: 'Laura', apellido: 'González' },
+      microsoft: { email: 'admin@tyt.org', nombre: 'Carlos', apellido: 'Administrador' },
+      apple: { email: 'socio@icloud.com', nombre: 'Ana', apellido: 'Rodríguez' },
+    };
+
+    function socialMockEmail(provider) {
+      return SOCIAL_MOCK_PROFILE[provider]?.email || '';
+    }
+
+    function normalizeEmail(email) {
+      return String(email || '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function isSuperAdministrator(email) {
+      return normalizeEmail(email) === normalizeEmail(APP_CONFIG.superAdministratorEmail);
+    }
+
+    function canAccessAdmin(email) {
+      const e = normalizeEmail(email);
+      if (!e) return false;
+      if (isSuperAdministrator(e)) return true;
+      return state.adminEmails.some((x) => normalizeEmail(x) === e);
+    }
+
+    function upsertMemberForDni(dni, apellido, nombre) {
+      if (!dni) return;
+      const existing = state.members[dni];
+      if (!existing) {
+        state.members[dni] = { apellido, nombre };
+        return;
+      }
+      if (!existing.apellido && apellido) existing.apellido = apellido;
+      if (!existing.nombre && nombre) existing.nombre = nombre;
+    }
+
+    function syncSessionNamesFromMember() {
+      const s = state.session;
+      if (s.dni && state.members[s.dni]) {
+        s.apellido = state.members[s.dni].apellido;
+        s.nombre = state.members[s.dni].nombre;
+      }
+    }
+
+    function isAdminAppArea() {
+      if (location.hash === '#/admin' || location.hash.startsWith('#/admin/')) return true;
+      const path = location.pathname.replace(/\\/g, '/');
+      return /\/admin\/?$/i.test(path) || /\/admin\/index\.html$/i.test(path);
+    }
+
+    function publicAppUrl() {
+      const path = location.pathname.replace(/\\/g, '/');
+      if (/\/admin\/index\.html$/i.test(path)) {
+        return path.replace(/\/admin\/index\.html$/i, '/index.html');
+      }
+      if (/\/admin\/?$/i.test(path)) {
+        return path.replace(/\/admin\/?$/i, '/index.html');
+      }
+      const base = path.split('/').pop() || 'index.html';
+      if (base.toLowerCase().includes('admin')) return 'index.html';
+      return location.pathname.includes('.html') ? path : path || 'index.html';
+    }
+
+    function goToPublicApp() {
+      const target = publicAppUrl();
+      if (location.hash) {
+        location.hash = '';
+        bootAppArea();
+        return;
+      }
+      if (target !== location.pathname) {
+        location.href = target;
+        return;
+      }
+      bootAppArea();
+    }
+
+    function goToAdminApp() {
+      const path = location.pathname.replace(/\\/g, '/');
+      if (/\/admin\/index\.html$/i.test(path) || /\/admin\/?$/i.test(path)) {
+        bootAppArea();
+        return;
+      }
+      const dir = path.includes('/') ? path.replace(/\/[^/]*$/, '/') : '';
+      location.href = `${dir}admin/index.html`;
+    }
+
+    function updatePrototypeRouteHint() {
+      const el = document.getElementById('prototypeRouteHint');
+      if (!el) return;
+      if (isAdminAppArea()) {
+        el.innerHTML =
+          'Ruta <strong>/admin</strong> · <a href="#" id="linkProtoPublic" style="color:#93c5fd;">sitio público</a>';
+        document.getElementById('linkProtoPublic')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          goToPublicApp();
+        });
+      } else {
+        el.innerHTML =
+          'Ruta pública · admin en <strong>/admin</strong> · <a href="#" id="linkProtoAdmin" style="color:#93c5fd;">abrir</a>';
+        document.getElementById('linkProtoAdmin')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          goToAdminApp();
+        });
+      }
+    }
+
+    function hasCompletePublicSession() {
+      return !!(state.session.loggedIn && state.session.dni && state.session.email);
+    }
+
+    function showAdminAccessDenied(message) {
+      const wrap = document.getElementById('adminTabRifas');
+      document.getElementById('adminTabUsuarios').hidden = true;
+      document.getElementById('adminTabEditar').hidden = true;
+      document.getElementById('adminTabVendidos').hidden = true;
+      document.getElementById('adminTabSorteo').hidden = true;
+      wrap.hidden = false;
+      wrap.innerHTML = `
+        <div class="info-card">
+          <strong>Acceso denegado</strong>
+          <p style="margin:10px 0 0;font-size:0.9rem;color:var(--muted);">${escapeHtml(message)}</p>
+          <button type="button" class="btn btn-secondary" style="width:100%;margin-top:14px;" id="btnAdminDeniedPublic">Ir al sitio público</button>
+        </div>`;
+      document.getElementById('btnAdminDeniedPublic').addEventListener('click', goToPublicApp);
+      document.getElementById('adminSectionLabel').textContent = 'Administración';
+    }
+
+    function openAdminPanel() {
+      showScreen('admin-main');
+      adminTab = defaultAdminTab();
+      closeAdminMenu();
+      renderAdmin();
+    }
+
+    function tryAuthorizeAdminPanel() {
+      if (!hasCompletePublicSession()) {
+        openSocialLoginOverlay('admin');
+        return;
+      }
+      if (!canAccessAdmin(state.session.email)) {
+        showScreen('admin-main');
+        showAdminAccessDenied('Tu cuenta no está habilitada como administrador.');
+        return;
+      }
+      openAdminPanel();
+    }
+
+    function bootAppArea() {
+      updatePrototypeRouteHint();
+      if (isAdminAppArea()) {
+        tryAuthorizeAdminPanel();
+      } else {
+        showScreen('pub-home');
+        refreshPublic();
+      }
+    }
+
+    async function loadAppConfig() {
+      try {
+        const base = location.pathname.replace(/\\/g, '/').replace(/\/[^/]*$/, '/') || './';
+        const res = await fetch(`${base}app.config.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.superAdministratorEmail) {
+          APP_CONFIG.superAdministratorEmail = json.superAdministratorEmail;
+        }
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return migrateState(JSON.parse(raw));
+        const v3 = localStorage.getItem('rifa-tyt-mockup-v3');
+        if (v3) return migrateState(JSON.parse(v3));
+        const v2 = localStorage.getItem('rifa-tyt-mockup-v2');
+        if (v2) return migrateState(JSON.parse(v2));
+        const legacy = localStorage.getItem('rifa-tyt-mockup-v1');
+        if (legacy) return migrateState(JSON.parse(legacy));
+      } catch (_) {}
+      return defaultState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function activeRaffle() {
+      return state.rifas.find((r) => r.activa) || null;
+    }
+
+    function syncTiradasArray(r) {
+      const n = (r.premios || []).length;
+      if (!Array.isArray(r.sorteoTiradas)) r.sorteoTiradas = [];
+      while (r.sorteoTiradas.length < n) r.sorteoTiradas.push(null);
+      if (r.sorteoTiradas.length > n) r.sorteoTiradas.length = n;
+    }
+
+    function ventaAbierta() {
+      const r = activeRaffle();
+      return r && !r.ventaCerrada;
+    }
+
+    function foldString(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function textIncludes(haystack, needle) {
+      if (!needle) return true;
+      return foldString(haystack).includes(foldString(needle));
+    }
+
+    function maxSoldNumber() {
+      let max = 0;
+      for (const [n, data] of Object.entries(state.numbers)) {
+        if (data.status !== 'free') max = Math.max(max, Number(n));
+      }
+      return max;
+    }
+
+    function memberLabel(dni) {
+      const m = state.members[dni];
+      if (!m) return `DNI ${dni}`;
+      return `${m.apellido}, ${m.nombre} (${dni})`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('es-AR', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        });
+      } catch (_) {
+        return iso;
+      }
+    }
+
+    function memberDisplayName(dni) {
+      const m = state.members[dni];
+      if (!m) return `DNI ${dni}`;
+      return `${m.apellido}, ${m.nombre}`;
+    }
+
+    function estadoLabel(status) {
+      return status === 'paid' ? 'Pagado' : 'Reservado';
+    }
+
+    function ensureNumberEntry(num) {
+      if (!state.numbers[num]) state.numbers[num] = emptyNumber();
+      return state.numbers[num];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach((s) => {
+        s.classList.toggle('active', s.id === id);
+      });
+    }
+
+
+    function statusClass(status) {
+      if (status === 'free') return 'free';
+      if (status === 'reserved') return 'reserved';
+      return 'paid';
+    }
+
+    function renderGrid(containerId, options = {}) {
+      const el = document.getElementById(containerId);
+      const raffle = activeRaffle();
+      if (!raffle || !el) return;
+
+      const { interactive = false, searchQuery = '', onCellClick } = options;
+      el.style.gridTemplateColumns = `repeat(${raffle.numsPorFila}, 1fr)`;
+      el.innerHTML = '';
+
+      const q = String(searchQuery).replace(/\D/g, '');
+
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const data = state.numbers[i] || emptyNumber();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `num-cell ${statusClass(data.status)}`;
+        btn.textContent = String(i);
+        btn.dataset.num = i;
+
+        if (q && !String(i).includes(q)) {
+          btn.classList.add('hidden-filter');
+        }
+
+        if (onCellClick) {
+          btn.addEventListener('click', () => onCellClick(i, data));
+        } else {
+          btn.addEventListener('click', () => openNumSheet(i, data));
+        }
+
+        el.appendChild(btn);
+      }
+    }
+
+    function getMemberNumbers(dni) {
+      const raffle = activeRaffle();
+      const reserved = [];
+      const paid = [];
+      if (!dni || !raffle) return { reserved, paid };
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const n = state.numbers[i];
+        if (!n || n.dni !== dni) continue;
+        if (n.status === 'reserved') reserved.push(i);
+        if (n.status === 'paid') paid.push(i);
+      }
+      reserved.sort((a, b) => a - b);
+      paid.sort((a, b) => a - b);
+      return { reserved, paid };
+    }
+
+    function clearPublicSession() {
+      state.session = {
+        loggedIn: false,
+        provider: null,
+        email: null,
+        dni: null,
+        apellido: '',
+        nombre: '',
+      };
+      state.pendingReserveNum = null;
+      saveState();
+    }
+
+    function logoutPublicUser() {
+      clearPublicSession();
+      refreshPublic();
+      openSocialLoginOverlay('switch');
+    }
+
+    function renderPubUserCard() {
+      const wrap = document.getElementById('pubUserCardWrap');
+      const s = state.session;
+      if (!s.loggedIn || !s.dni) {
+        wrap.innerHTML = '';
+        return;
+      }
+      const nums = getMemberNumbers(s.dni);
+      const resPills = nums.reserved.map((n) => `<span class="user-num-pill res">#${n}</span>`).join('') || '—';
+      const paidPills = nums.paid.map((n) => `<span class="user-num-pill paid">#${n}</span>`).join('') || '—';
+      wrap.innerHTML = `
+        <dl class="member-readonly" style="margin-bottom:10px;">
+          <dt>Socio</dt>
+          <dd>${escapeHtml(s.apellido)}, ${escapeHtml(s.nombre)}</dd>
+          <dt>DNI</dt>
+          <dd>${escapeHtml(s.dni)}</dd>
+          <div class="user-num-lists">
+            <dt>Reservados</dt>
+            <dd>${resPills}</dd>
+            <dt>Pagados</dt>
+            <dd>${paidPills}</dd>
+          </div>
+        </dl>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnPubChangeUser" style="width:100%;margin-bottom:14px;">Cambiar usuario</button>`;
+      document.getElementById('btnPubChangeUser').addEventListener('click', logoutPublicUser);
+    }
+
+    function refreshPublicHome() {
+      const raffle = activeRaffle();
+      const titleEl = document.getElementById('pubRaffleTitle');
+      const metaEl = document.getElementById('pubRaffleMeta');
+      const ul = document.getElementById('pubPrizesList');
+
+      const precioCard = document.getElementById('pubPrecioCard');
+      const precioText = document.getElementById('pubPrecioText');
+
+      if (!raffle) {
+        titleEl.textContent = 'Rifa TyT';
+        metaEl.textContent = 'No hay rifa activa en este momento';
+        ul.innerHTML = '';
+        precioCard.hidden = true;
+        document.getElementById('pubHomeGrid').innerHTML = '';
+        renderPubUserCard();
+        return;
+      }
+
+      titleEl.textContent = raffle.nombre;
+      const ventaNote = raffle.ventaCerrada ? ' · Venta cerrada' : '';
+      metaEl.textContent =
+        `Sorteo: ${formatDate(raffle.fecha)} · ${raffle.cantidad} números · ${raffle.numsPorFila} por fila${ventaNote}`;
+
+      ul.innerHTML = raffle.premios.map((p) => `<li>${escapeHtml(p)}</li>`).join('');
+      const precio = (raffle.precio || '').trim();
+      if (precio) {
+        precioText.textContent = precio;
+        precioCard.hidden = false;
+      } else {
+        precioCard.hidden = true;
+        precioText.textContent = '';
+      }
+      renderPubUserCard();
+      renderGrid('pubHomeGrid', { onCellClick: (num, data) => openNumSheet(num, data) });
+    }
+
+    function refreshPublic() {
+      refreshPublicHome();
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function finalizeReservation(num) {
+      const s = state.session;
+      state.numbers[num] = {
+        status: 'reserved',
+        dni: s.dni,
+        reservedAt: new Date().toISOString(),
+        paidAt: null,
+      };
+      if (!state.members[s.dni]) {
+        state.members[s.dni] = { apellido: s.apellido, nombre: s.nombre };
+      }
+      state.pendingReserveNum = null;
+      saveState();
+      showToast(`Número ${num} reservado`);
+      refreshPublic();
+    }
+
+    function openReserveConfirmModal(num) {
+      const s = state.session;
+      openConfirm(
+        'Confirmar reserva',
+        `¿Reservar el número ${num} a nombre de ${s.apellido}, ${s.nombre} (DNI ${s.dni})?`,
+        () => finalizeReservation(num)
+      );
+    }
+
+    function socialProfileKey(provider, email) {
+      return `${provider}:${email}`;
+    }
+
+    function needsDniAfterSocialLogin(provider, email) {
+      const key = socialProfileKey(provider, email);
+      const profile = state.socialProfiles[key];
+      return !profile || !profile.dni;
+    }
+
+    function applySocialProfileToSession(provider, email) {
+      const key = socialProfileKey(provider, email);
+      const profile = state.socialProfiles[key] || {};
+      const mock = SOCIAL_MOCK_PROFILE[provider] || {};
+      state.session.loggedIn = true;
+      state.session.provider = provider;
+      state.session.email = email;
+      state.session.dni = profile.dni || null;
+      if (profile.dni && state.members[profile.dni]) {
+        state.session.apellido = state.members[profile.dni].apellido;
+        state.session.nombre = state.members[profile.dni].nombre;
+      } else if (profile.apellido || profile.nombre) {
+        state.session.apellido = profile.apellido || '';
+        state.session.nombre = profile.nombre || '';
+      } else {
+        state.session.apellido = mock.apellido || '';
+        state.session.nombre = mock.nombre || '';
+      }
+    }
+
+    function resetSocialLoginOverlay() {
+      document.getElementById('socialProvidersStep').hidden = false;
+      document.getElementById('socialDniStep').hidden = true;
+      document.getElementById('socialLoginTitle').textContent = 'Iniciar sesión';
+      const hints = {
+        switch: 'Elegí con qué cuenta querés ingresar.',
+        admin: 'Iniciá sesión con tu cuenta habilitada para administrar.',
+        reserve: 'Elegí un proveedor para continuar con la reserva.',
+      };
+      document.getElementById('socialLoginHint').textContent =
+        hints[socialLoginContext] || hints.reserve;
+      document.getElementById('socialDniInput').value = '';
+      document.getElementById('socialDniProfile').hidden = true;
+      pendingSocialProvider = null;
+    }
+
+    function openSocialLoginOverlay(context = 'reserve') {
+      socialLoginContext = context;
+      resetSocialLoginOverlay();
+      document.getElementById('overlaySocialLogin').classList.add('open');
+    }
+
+    function closeSocialLoginOverlay({ authSucceeded = false } = {}) {
+      const ctx = socialLoginContext;
+      document.getElementById('overlaySocialLogin').classList.remove('open');
+      if (!authSucceeded && !(state.session.loggedIn && state.session.dni)) {
+        clearPublicSession();
+        if (ctx === 'admin' && isAdminAppArea()) {
+          showScreen('admin-main');
+          showAdminAccessDenied('Tenés que iniciar sesión con una cuenta habilitada.');
+        } else {
+          refreshPublic();
+        }
+      }
+      socialLoginContext = 'reserve';
+      resetSocialLoginOverlay();
+    }
+
+    function afterAuthComplete() {
+      const ctx = socialLoginContext;
+      closeSocialLoginOverlay({ authSucceeded: true });
+      if (ctx === 'admin') {
+        if (!canAccessAdmin(state.session.email)) {
+          showScreen('admin-main');
+          showAdminAccessDenied('Tu cuenta no está habilitada como administrador.');
+          return;
+        }
+        openAdminPanel();
+        return;
+      }
+      const num = state.pendingReserveNum;
+      if (num != null) openReserveConfirmModal(num);
+      refreshPublic();
+    }
+
+    function startSocialProviderLogin(provider) {
+      const email = socialMockEmail(provider);
+      pendingSocialProvider = provider;
+      applySocialProfileToSession(provider, email);
+      const mock = SOCIAL_MOCK_PROFILE[provider] || {};
+      const key = socialProfileKey(provider, email);
+      const profile = state.socialProfiles[key] || {};
+      state.socialProfiles[key] = {
+        dni: profile.dni,
+        provider,
+        email,
+        apellido: profile.apellido || mock.apellido || '',
+        nombre: profile.nombre || mock.nombre || '',
+      };
+      if (profile.dni) {
+        upsertMemberForDni(
+          profile.dni,
+          state.socialProfiles[key].apellido,
+          state.socialProfiles[key].nombre
+        );
+        state.session.dni = profile.dni;
+        syncSessionNamesFromMember();
+      }
+      if (needsDniAfterSocialLogin(provider, email)) {
+        document.getElementById('socialProvidersStep').hidden = true;
+        document.getElementById('socialDniStep').hidden = false;
+        document.getElementById('socialLoginTitle').textContent = 'Completá tu DNI';
+        document.getElementById('socialLoginHint').textContent =
+          'Registramos nombre y apellido de tu perfil social; necesitamos tu DNI de socio (único en el sistema).';
+        return;
+      }
+      saveState();
+      afterAuthComplete();
+    }
+
+    function completeSocialDniStep() {
+      const dni = document.getElementById('socialDniInput').value.replace(/\D/g, '');
+      document.getElementById('socialDniInput').value = dni;
+      if (!validateDni(dni)) {
+        showToast('DNI inválido (7 u 8 dígitos)');
+        return;
+      }
+      const provider = pendingSocialProvider;
+      const email = state.session.email || socialMockEmail(provider);
+      const key = socialProfileKey(provider, email);
+      const mock = SOCIAL_MOCK_PROFILE[provider] || {};
+      const apellido = mock.apellido || 'Socio';
+      const nombre = mock.nombre || 'Nuevo';
+      state.socialProfiles[key] = { dni, provider, email, apellido, nombre };
+      state.session.dni = dni;
+      if (state.members[dni]) {
+        syncSessionNamesFromMember();
+      } else {
+        state.session.apellido = apellido;
+        state.session.nombre = nombre;
+        upsertMemberForDni(dni, apellido, nombre);
+      }
+      saveState();
+      afterAuthComplete();
+    }
+
+    function openNumSheet(num, data) {
+      const title = document.getElementById('sheetTitle');
+      const body = document.getElementById('sheetBody');
+      const actions = document.getElementById('sheetActions');
+      const footerClose = document.getElementById('sheetClose');
+      title.textContent = `Número ${num}`;
+      actions.innerHTML = '';
+
+      if (data.status === 'free') {
+        const r = activeRaffle();
+        if (r?.ventaCerrada) {
+          body.textContent = 'La venta de números está cerrada.';
+          footerClose.hidden = false;
+        } else {
+          body.textContent = 'Este número está disponible para reservar.';
+          footerClose.hidden = true;
+          actions.innerHTML = `
+            <div class="sheet-actions-row">
+              <button type="button" class="btn btn-primary" id="sheetBtnReserve">Reservar</button>
+              <button type="button" class="btn btn-secondary" id="sheetBtnClose">Cerrar</button>
+            </div>`;
+          document.getElementById('sheetBtnClose').addEventListener('click', () => closeOverlay('overlayNum'));
+          document.getElementById('sheetBtnReserve').addEventListener('click', () => {
+            state.pendingReserveNum = num;
+            closeOverlay('overlayNum');
+            if (state.session.loggedIn && state.session.dni) {
+              openReserveConfirmModal(num);
+            } else {
+              openSocialLoginOverlay('reserve');
+            }
+          });
+        }
+      } else {
+        const who = memberLabel(data.dni);
+        body.textContent =
+          data.status === 'paid' ? `Comprado por: ${who}` : `Reservado por: ${who}`;
+        footerClose.hidden = false;
+      }
+
+      document.getElementById('overlayNum').classList.add('open');
+    }
+
+    function closeOverlay(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openConfirm(title, body, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      confirmCallback = onOk;
+      document.getElementById('overlayConfirm').classList.add('open');
+    }
+
+    function validateDni(dni) {
+      return /^\d{7,8}$/.test(dni);
+    }
+
+    function onDniInput() {
+      const dni = document.getElementById('inputDni').value.replace(/\D/g, '');
+      document.getElementById('inputDni').value = dni;
+      if (validateDni(dni) && state.members[dni]) {
+        document.getElementById('inputApellido').value = state.members[dni].apellido;
+        document.getElementById('inputNombre').value = state.members[dni].nombre;
+        showToast('Socio encontrado — datos completados');
+      }
+    }
+
+    function clearSessionForm() {
+      state.session = { dni: null, apellido: '', nombre: '' };
+      document.getElementById('inputDni').value = '';
+      document.getElementById('inputApellido').value = '';
+      document.getElementById('inputNombre').value = '';
+      document.getElementById('inputSearchNum').value = '';
+    }
+
+    // ——— Admin ———
+    let adminTab = 'rifas';
+    let adminSoldFilter = '';
+    let adminSoldRaffleId = null;
+    let adminSorteoRaffleId = null;
+    let adminEditingRaffleId = null;
+    const SORTEO_ANIM_MS = 5000;
+    let sorteoAnimTimer = null;
+    let sorteoAnimFinalizeTimer = null;
+    let pendingSorteoDraw = null;
+
+    const ADMIN_LABELS = {
+      rifas: 'Rifas',
+      usuarios: 'Usuarios',
+      editar: 'Editar rifa',
+      sorteo: 'Sorteo',
+      vendidos: 'Números vendidos',
+    };
+
+    function hasActiveRaffle() {
+      return state.rifas.some((r) => r.activa);
+    }
+
+    function defaultAdminTab() {
+      return 'rifas';
+    }
+
+    function raffleById(id) {
+      return state.rifas.find((r) => r.id === id) || null;
+    }
+
+    function soldRaffle() {
+      return raffleById(adminSoldRaffleId) || activeRaffle();
+    }
+
+    function sorteoRaffle() {
+      return raffleById(adminSorteoRaffleId) || activeRaffle();
+    }
+
+    function openSorteoForRaffle(id) {
+      adminSorteoRaffleId = id;
+      adminTab = 'sorteo';
+      renderAdmin();
+    }
+
+    function editingRaffle() {
+      if (adminEditingRaffleId) return raffleById(adminEditingRaffleId);
+      return activeRaffle();
+    }
+
+    function openVendidosForRaffle(id) {
+      adminSoldRaffleId = id;
+      adminTab = 'vendidos';
+      const soldWrap = document.getElementById('adminTabVendidos');
+      if (soldWrap) delete soldWrap.dataset.bound;
+      renderAdmin();
+    }
+
+    function normalizeTiradaEntry(t) {
+      if (!t) return null;
+      if (!Array.isArray(t.sorteados)) {
+        t.sorteados =
+          t.numero != null
+            ? [{ numero: t.numero, drawnAt: t.drawnAt || new Date().toISOString(), estado: 'ganador' }]
+            : [];
+      }
+      return t;
+    }
+
+    function closeAdminMenu() {
+      document.getElementById('adminMenuPanel').hidden = true;
+      document.getElementById('btnAdminMenu').setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleAdminMenu() {
+      const panel = document.getElementById('adminMenuPanel');
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      document.getElementById('btnAdminMenu').setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function sortedRifasForList() {
+      const active = state.rifas.find((r) => r.activa);
+      const rest = state.rifas.filter((r) => !r.activa);
+      rest.sort((a, b) => {
+        const byDate = b.fecha.localeCompare(a.fecha);
+        if (byDate !== 0) return byDate;
+        return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
+      });
+      return active ? [active, ...rest] : rest;
+    }
+
+    function tiradaTieneGanador(t) {
+      if (!t) return false;
+      normalizeTiradaEntry(t);
+      if (t.numero != null && t.numero !== '') return true;
+      return t.sorteados.some((s) => s.estado === 'ganador');
+    }
+
+    function tiradaNumeroActual(t) {
+      if (!t) return null;
+      normalizeTiradaEntry(t);
+      if (t.numero != null && t.numero !== '') return t.numero;
+      const g = [...t.sorteados].reverse().find((s) => s.estado === 'ganador');
+      return g ? g.numero : null;
+    }
+
+    function navigateAdmin(tab) {
+      if (tab === 'rifas') {
+        adminSoldRaffleId = null;
+        adminSorteoRaffleId = null;
+      }
+      adminTab = tab;
+      closeAdminMenu();
+      renderAdmin();
+    }
+
+    function memberRecord(dni) {
+      const m = state.members[dni];
+      return {
+        dni,
+        apellido: m?.apellido || '',
+        nombre: m?.nombre || '',
+      };
+    }
+
+    function compareMembersByDni(dniA, dniB) {
+      const a = memberRecord(dniA);
+      const b = memberRecord(dniB);
+      return (
+        a.apellido.localeCompare(b.apellido, 'es', { sensitivity: 'base' }) ||
+        a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }) ||
+        a.dni.localeCompare(b.dni)
+      );
+    }
+
+    function soldFilterMemberMatch(dni, qRaw, qDigits) {
+      const m = memberRecord(dni);
+      if (textIncludes(m.apellido, qRaw)) return true;
+      if (textIncludes(m.nombre, qRaw)) return true;
+      if (qDigits && m.dni.includes(qDigits)) return true;
+      if (qDigits && textIncludes(m.dni, qDigits)) return true;
+      return false;
+    }
+
+    function soldFilterNumberMatch(num, qRaw, qDigits) {
+      const numStr = String(num);
+      if (qDigits && numStr.includes(qDigits)) return true;
+      if (/^\d+$/.test(foldString(qRaw).replace(/\s/g, '')) && numStr.includes(qDigits || qRaw.replace(/\D/g, ''))) {
+        return true;
+      }
+      return false;
+    }
+
+    function renderAdmin() {
+      if (adminTab === 'editar' && !editingRaffle()) {
+        adminTab = 'rifas';
+        adminEditingRaffleId = null;
+      }
+      if (adminTab === 'vendidos' && !soldRaffle()) {
+        adminTab = 'rifas';
+        adminSoldRaffleId = null;
+      }
+      if (adminTab === 'sorteo' && !sorteoRaffle()) {
+        adminTab = 'rifas';
+        adminSorteoRaffleId = null;
+      }
+
+      if (adminTab !== 'vendidos') {
+        const soldWrap = document.getElementById('adminTabVendidos');
+        if (soldWrap) delete soldWrap.dataset.bound;
+      }
+
+      let sectionLabel = ADMIN_LABELS[adminTab] || 'Administración';
+      if (adminTab === 'vendidos') {
+        const sr = soldRaffle();
+        sectionLabel = sr ? `Números vendidos · ${sr.nombre}` : 'Números vendidos';
+      }
+      if (adminTab === 'sorteo') {
+        const zr = sorteoRaffle();
+        sectionLabel = zr ? `Sorteo · ${zr.nombre}` : 'Sorteo';
+      }
+      document.getElementById('adminSectionLabel').textContent = sectionLabel;
+
+      document.querySelectorAll('#adminMenuPanel [data-admin-tab]').forEach((b) => {
+        const tab = b.dataset.adminTab;
+        b.classList.toggle('active', tab === adminTab);
+      });
+
+      document.getElementById('adminTabRifas').hidden = adminTab !== 'rifas';
+      document.getElementById('adminTabUsuarios').hidden = adminTab !== 'usuarios';
+      document.getElementById('adminTabEditar').hidden = adminTab !== 'editar';
+      document.getElementById('adminTabVendidos').hidden = adminTab !== 'vendidos';
+      document.getElementById('adminTabSorteo').hidden = adminTab !== 'sorteo';
+
+      if (adminTab === 'rifas') renderAdminRifas();
+      if (adminTab === 'usuarios') renderAdminUsuarios();
+      if (adminTab === 'editar') renderAdminEdit();
+      if (adminTab === 'vendidos') renderAdminSold();
+      if (adminTab === 'sorteo') renderAdminSorteo();
+    }
+
+    function canManageAdminUsers() {
+      return isSuperAdministrator(state.session.email);
+    }
+
+    function renderAdminUsuarios() {
+      const wrap = document.getElementById('adminTabUsuarios');
+      if (!canAccessAdmin(state.session.email)) {
+        wrap.innerHTML = '<p style="color:var(--muted);">Sin permiso.</p>';
+        return;
+      }
+
+      const superEmail = APP_CONFIG.superAdministratorEmail;
+      const admins = [...state.adminEmails].map(normalizeEmail).filter(Boolean).sort();
+      const editable = canManageAdminUsers();
+
+      const adminRows = admins
+        .map(
+          (email) => `
+        <div class="list-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong>${escapeHtml(email)}</strong>
+            <span class="badge inactive">Administrador</span>
+          </div>
+          ${
+            editable
+              ? `<button type="button" class="btn btn-sm btn-ghost" data-remove-admin="${escapeHtml(email)}">Quitar</button>`
+              : ''
+          }
+        </div>`
+        )
+        .join('');
+
+      wrap.innerHTML = `
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">
+          Solo el email se registra acá; nombre, apellido y DNI se completan al primer inicio de sesión social.
+          El socio se identifica de forma única por <strong>DNI</strong> (varios perfiles sociales pueden compartir DNI).
+        </p>
+        <div class="list-card list-card-active" style="margin-bottom:12px;">
+          <strong>${escapeHtml(superEmail)}</strong>
+          <span class="badge active">SuperAdministrador</span>
+          <p class="meta">Definido en <code>app.config.json</code>. No se puede modificar ni eliminar.</p>
+        </div>
+        ${adminRows || '<p style="color:var(--muted);margin-bottom:12px;">No hay otros administradores cargados.</p>'}
+        ${
+          editable
+            ? `<label for="adminNewEmail" style="display:block;font-size:0.85rem;margin-bottom:6px;">Agregar administrador (email)</label>
+        <div class="filter-row" style="margin-bottom:4px;">
+          <input type="email" id="adminNewEmail" placeholder="persona@dominio.com" autocomplete="off" />
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddAdminEmail">Agregar</button>
+        </div>`
+            : '<p style="font-size:0.85rem;color:var(--muted);">Solo el SuperAdministrador puede agregar o quitar administradores.</p>'
+        }`;
+
+      if (!editable) return;
+
+      wrap.querySelectorAll('[data-remove-admin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const email = normalizeEmail(btn.dataset.removeAdmin);
+          if (isSuperAdministrator(email)) return;
+          openConfirm('Quitar administrador', `¿Quitar acceso de administración a ${email}?`, () => {
+            state.adminEmails = state.adminEmails.filter((x) => normalizeEmail(x) !== email);
+            saveState();
+            showToast('Administrador quitado');
+            renderAdminUsuarios();
+          });
+        });
+      });
+
+      document.getElementById('btnAddAdminEmail').addEventListener('click', () => {
+        const input = document.getElementById('adminNewEmail');
+        const email = normalizeEmail(input.value);
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showToast('Ingresá un email válido');
+          return;
+        }
+        if (isSuperAdministrator(email)) {
+          showToast('Ese email ya es el SuperAdministrador');
+          return;
+        }
+        if (state.adminEmails.some((x) => normalizeEmail(x) === email)) {
+          showToast('El email ya está registrado');
+          return;
+        }
+        state.adminEmails.push(email);
+        saveState();
+        input.value = '';
+        showToast('Administrador agregado');
+        renderAdminUsuarios();
+      });
+    }
+
+    function renderAdminRifas() {
+      const wrap = document.getElementById('adminTabRifas');
+      const rows = sortedRifasForList()
+        .map(
+          (r) => `
+        <div class="list-card${r.activa ? ' list-card-active' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+            <div>
+              <strong>${escapeHtml(r.nombre)}</strong>
+              <span class="badge ${r.activa ? 'active' : 'inactive'}">${r.activa ? 'Activa' : 'Inactiva'}</span>
+              <p class="meta">Sorteo ${formatDate(r.fecha)} · ${r.cantidad} núm. · ${r.numsPorFila}/fila</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <button type="button" class="btn btn-sm btn-secondary" data-sold-rifa="${r.id}">Números vendidos</button>
+              <button type="button" class="btn btn-sm btn-secondary" data-sorteo-rifa="${r.id}">Sorteo</button>
+              ${!r.activa ? `<button type="button" class="btn btn-sm btn-primary" data-activate="${r.id}">Activar</button>` : ''}
+              <button type="button" class="btn btn-sm btn-ghost" data-edit-rifa="${r.id}">Editar</button>
+              ${r.activa ? `<button type="button" class="btn btn-sm btn-ghost" data-deactivate="${r.id}">Desactivar</button>` : ''}
+              ${!r.activa ? `<button type="button" class="btn btn-sm btn-ghost" data-delete-rifa="${r.id}">Baja</button>` : ''}
+            </div>
+          </div>
+        </div>`
+        )
+        .join('');
+
+      wrap.innerHTML = `
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">Puede haber cero o una rifa activa. Al activar otra, la actual se desactiva.</p>
+        ${rows}
+        <button type="button" class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnNewRifa">+ Alta de rifa</button>
+      `;
+
+      wrap.querySelectorAll('[data-activate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.activate;
+          state.rifas.forEach((r) => (r.activa = r.id === id));
+          saveState();
+          showToast('Rifa activa actualizada');
+          renderAdmin();
+          refreshPublic();
+        });
+      });
+
+      wrap.querySelectorAll('[data-deactivate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deactivate;
+          openConfirm('Desactivar rifa', '¿Dejar la rifa sin estado activo?', () => {
+            const r = state.rifas.find((x) => x.id === id);
+            if (r) r.activa = false;
+            saveState();
+            showToast('Rifa desactivada');
+            renderAdmin();
+            refreshPublic();
+          });
+        });
+      });
+
+      wrap.querySelectorAll('[data-sold-rifa]').forEach((btn) => {
+        btn.addEventListener('click', () => openVendidosForRaffle(btn.dataset.soldRifa));
+      });
+
+      wrap.querySelectorAll('[data-sorteo-rifa]').forEach((btn) => {
+        btn.addEventListener('click', () => openSorteoForRaffle(btn.dataset.sorteoRifa));
+      });
+
+      wrap.querySelectorAll('[data-edit-rifa]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          adminEditingRaffleId = btn.dataset.editRifa;
+          adminTab = 'editar';
+          renderAdmin();
+        });
+      });
+
+      wrap.querySelectorAll('[data-delete-rifa]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteRifa;
+          openConfirm('Dar de baja', '¿Eliminar esta rifa inactiva?', () => {
+            state.rifas = state.rifas.filter((r) => r.id !== id);
+            saveState();
+            renderAdmin();
+          });
+        });
+      });
+
+      document.getElementById('btnNewRifa').addEventListener('click', () => {
+        const id = 'r' + Date.now();
+        state.rifas.push({
+          id,
+          nombre: 'Nueva rifa',
+          fecha: new Date().toISOString().slice(0, 10),
+          premios: ['Premio a definir'],
+          precio: '',
+          cantidad: 100,
+          numsPorFila: 10,
+          activa: false,
+          permitirRepetirTirada: false,
+          eliminarNumeroAnteriorSorteo: true,
+          ventaCerrada: false,
+          sorteoDesactivado: false,
+          ganadoresNoReparticipan: false,
+          sorteoTiradas: [null],
+        });
+        saveState();
+        adminEditingRaffleId = id;
+        adminTab = 'editar';
+        renderAdmin();
+      });
+
+    }
+
+    function readAdminEditForm() {
+      return {
+        cantidad: Number(document.getElementById('admCantidad')?.value),
+        numsPorFila: Number(document.getElementById('admPorFila')?.value),
+      };
+    }
+
+    function renderAdminPreviewGrid(cantidad, numsPorFila) {
+      const el = document.getElementById('adminPreviewGrid');
+      const cols = Math.min(15, Math.max(4, numsPorFila || 10));
+      el.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      el.innerHTML = '';
+      const total = Math.min(Math.max(1, cantidad || 1), 500);
+
+      document.getElementById('adminPreviewMeta').textContent =
+        `${total} números · ${cols} por fila (vista de ejemplo con estados actuales)`;
+
+      for (let i = 1; i <= total; i++) {
+        const data = state.numbers[i] || emptyNumber();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `num-cell ${statusClass(data.status)}`;
+        btn.textContent = String(i);
+        btn.disabled = true;
+        btn.style.cursor = 'default';
+        el.appendChild(btn);
+      }
+    }
+
+    function openAdminGridPreview() {
+      const form = readAdminEditForm();
+      renderAdminPreviewGrid(form.cantidad, form.numsPorFila);
+      document.getElementById('overlayAdminPreview').classList.add('open');
+    }
+
+    function bindEliminarAnteriorToggle() {
+      const rep = document.getElementById('admPermitirRepetir');
+      const elim = document.getElementById('admEliminarAnterior');
+      if (!rep || !elim) return;
+      const row = elim.closest('.check-row');
+      const sync = () => {
+        const on = rep.checked;
+        elim.disabled = !on;
+        if (row) row.classList.toggle('disabled', !on);
+        if (!on) elim.checked = false;
+      };
+      rep.addEventListener('change', sync);
+      sync();
+    }
+
+    function renderAdminEdit() {
+      const r = editingRaffle();
+      const wrap = document.getElementById('adminTabEditar');
+      if (!r) {
+        wrap.innerHTML = '<p style="color:var(--muted);">Seleccioná una rifa para editar.</p>';
+        return;
+      }
+      const maxSold = maxSoldNumber();
+      const premiosText = r.premios.join('\n');
+      const precioText = r.precio ?? '';
+
+      wrap.innerHTML = `
+        <p style="font-size:0.85rem;margin-bottom:12px;">Editando rifa <strong>${escapeHtml(r.nombre)}</strong> ${r.activa ? '(activa)' : ''}</p>
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="admNombre" value="${escapeHtml(r.nombre)}" />
+        </div>
+        <div class="form-group">
+          <label>Fecha de la rifa</label>
+          <input type="date" id="admFecha" value="${r.fecha}" />
+        </div>
+        <div class="form-group">
+          <label>Premios (uno por línea)</label>
+          <textarea id="admPremios" rows="4">${escapeHtml(premiosText)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Precio</label>
+          <textarea id="admPrecio" rows="3" placeholder="Ej: valor por número, promociones…">${escapeHtml(precioText)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Cantidad de números</label>
+          <input type="number" id="admCantidad" min="${maxSold || 1}" value="${r.cantidad}" />
+          <p class="hint">Mínimo permitido: ${maxSold || 1} (máximo número vendido/reservado)</p>
+        </div>
+        <div class="form-group">
+          <label>Números por fila (vista pública)</label>
+          <input type="number" id="admPorFila" min="4" max="15" value="${r.numsPorFila}" />
+        </div>
+        <p class="admin-block-title">Sorteo y venta</p>
+        <label class="check-row">
+          <input type="checkbox" id="admGanadoresNoReparticipan" ${r.ganadoresNoReparticipan ? 'checked' : ''} />
+          <span>Los números ganadores no pueden volver a participar</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="admPermitirRepetir" ${r.permitirRepetirTirada ? 'checked' : ''} />
+          <span>Permitir repetir tirada</span>
+        </label>
+        <label class="check-row" id="rowEliminarAnterior">
+          <input type="checkbox" id="admEliminarAnterior" ${r.eliminarNumeroAnteriorSorteo ? 'checked' : ''} />
+          <span>Eliminar número anterior del sorteo (al repetir una tirada)</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="admVentaCerrada" ${r.ventaCerrada ? 'checked' : ''} />
+          <span>Cerrar venta de números</span>
+        </label>
+        ${
+          r.activa
+            ? `<label class="check-row">
+          <input type="checkbox" id="admSorteoDesactivado" ${r.sorteoDesactivado ? 'checked' : ''} />
+          <span>Desactivar sorteo</span>
+        </label>`
+            : ''
+        }
+        <button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:10px;" id="admPreviewGrid">Previsualizar grilla</button>
+        <button type="button" class="btn btn-primary" style="width:100%;" id="admSaveRifa">Guardar cambios</button>
+      `;
+
+      document.getElementById('admPreviewGrid').addEventListener('click', openAdminGridPreview);
+      bindEliminarAnteriorToggle();
+
+      document.getElementById('admSaveRifa').addEventListener('click', () => {
+        const cant = Number(document.getElementById('admCantidad').value);
+        if (cant < maxSold) {
+          showToast(`No se puede reducir por debajo de ${maxSold}`);
+          return;
+        }
+        r.nombre = document.getElementById('admNombre').value.trim() || r.nombre;
+        r.fecha = document.getElementById('admFecha').value;
+        r.premios = document
+          .getElementById('admPremios')
+          .value.split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        r.precio = document.getElementById('admPrecio').value;
+        r.cantidad = cant;
+        r.numsPorFila = Math.min(15, Math.max(4, Number(document.getElementById('admPorFila').value) || 10));
+        r.permitirRepetirTirada = document.getElementById('admPermitirRepetir').checked;
+        r.ganadoresNoReparticipan = document.getElementById('admGanadoresNoReparticipan').checked;
+        r.eliminarNumeroAnteriorSorteo = r.permitirRepetirTirada
+          ? document.getElementById('admEliminarAnterior').checked
+          : false;
+        r.ventaCerrada = document.getElementById('admVentaCerrada').checked;
+        const sorteoOff = document.getElementById('admSorteoDesactivado');
+        if (sorteoOff) r.sorteoDesactivado = sorteoOff.checked;
+        syncTiradasArray(r);
+
+        for (let i = cant + 1; i <= 5000; i++) {
+          if (state.numbers[i]) delete state.numbers[i];
+        }
+        for (let i = 1; i <= cant; i++) {
+          if (!state.numbers[i]) state.numbers[i] = emptyNumber();
+        }
+        saveState();
+        showToast('Rifa guardada');
+        adminEditingRaffleId = null;
+        adminTab = 'rifas';
+        refreshPublic();
+        renderAdmin();
+      });
+    }
+
+    function chipTimestampsHtml(entry) {
+      const lines = [];
+      if (entry.reservedAt) lines.push(`Reserva: ${formatDateTime(entry.reservedAt)}`);
+      if (entry.paidAt) lines.push(`Pago: ${formatDateTime(entry.paidAt)}`);
+      return lines.length ? `<div class="chip-meta">${lines.map((l) => escapeHtml(l)).join('<br>')}</div>` : '';
+    }
+
+    function chipActionsHtml(num, status) {
+      const buttons = [];
+      if (status === 'reserved') {
+        buttons.push(
+          `<button type="button" data-num-action="paid" data-num="${num}">Marcar como pagado</button>`
+        );
+        buttons.push(
+          `<button type="button" class="btn-outline" data-num-action="cancel-reserve" data-num="${num}">Cancelar Reserva</button>`
+        );
+      } else if (status === 'paid') {
+        buttons.push(
+          `<button type="button" class="btn-outline" data-num-action="unpay" data-num="${num}">Deshacer pago</button>`
+        );
+      }
+      return buttons.length ? `<div class="chip-actions">${buttons.join('')}</div>` : '';
+    }
+
+    function exportSoldNumbersXlsx() {
+      if (typeof XLSX === 'undefined') {
+        showToast('No se pudo cargar la librería XLSX');
+        return;
+      }
+      const raffle = soldRaffle();
+      if (!raffle) {
+        showToast('No hay rifa seleccionada');
+        return;
+      }
+      const rows = [['Número', 'Nombre', 'Estado']];
+
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const data = state.numbers[i];
+        if (!data || data.status === 'free') continue;
+        rows.push([i, memberDisplayName(data.dni), estadoLabel(data.status)]);
+      }
+
+      if (rows.length === 1) {
+        showToast('No hay números para exportar');
+        return;
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Vendidos');
+      const safeName = (raffle.nombre || 'rifa').replace(/[^\w\-]+/g, '-');
+      XLSX.writeFile(wb, `rifa-tyt-vendidos-${safeName}.xlsx`);
+      showToast('Exportación descargada');
+    }
+
+    function getPaidNumbers(raffle) {
+      const list = [];
+      if (!raffle) return list;
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const d = state.numbers[i];
+        if (d?.status === 'paid') list.push(i);
+      }
+      return list;
+    }
+
+    function buildDrawPool(raffle, prizeIndex) {
+      const paid = getPaidNumbers(raffle);
+      const excluded = new Set();
+      raffle.sorteoTiradas.forEach((t, idx) => {
+        if (!t || idx === prizeIndex) return;
+        normalizeTiradaEntry(t);
+        if (t.numero != null) excluded.add(t.numero);
+        if (raffle.ganadoresNoReparticipan) {
+          t.sorteados.forEach((s) => {
+            if (s.estado === 'ganador') excluded.add(s.numero);
+          });
+        }
+      });
+      const prev = raffle.sorteoTiradas[prizeIndex];
+      normalizeTiradaEntry(prev);
+      if (prev && raffle.eliminarNumeroAnteriorSorteo && prev.numero != null) {
+        excluded.add(prev.numero);
+      }
+      return paid.filter((n) => !excluded.has(n));
+    }
+
+    function applyDrawResult(raffle, prizeIndex, numero) {
+      syncTiradasArray(raffle);
+      const premio = raffle.premios[prizeIndex];
+      let t = raffle.sorteoTiradas[prizeIndex];
+      if (!t) {
+        t = { sorteados: [] };
+        raffle.sorteoTiradas[prizeIndex] = t;
+      }
+      normalizeTiradaEntry(t);
+      const prevNum = t.numero;
+      if (prevNum != null) {
+        const active = t.sorteados.find((s) => s.numero === prevNum && s.estado === 'ganador');
+        if (active) active.estado = 'anulado';
+        else
+          t.sorteados.push({
+            numero: prevNum,
+            drawnAt: t.drawnAt || new Date().toISOString(),
+            estado: 'anulado',
+          });
+      }
+      const now = new Date().toISOString();
+      const entry = state.numbers[numero];
+      t.sorteados.push({ numero, drawnAt: now, estado: 'ganador' });
+      t.numero = numero;
+      t.premio = premio;
+      t.ganador = entry ? memberDisplayName(entry.dni) : '—';
+      t.drawnAt = now;
+      saveState();
+    }
+
+    function drawHistoryHtml(raffle, t) {
+      normalizeTiradaEntry(t);
+      if (!t.sorteados.length) return '';
+      const chips = t.sorteados
+        .map((s) => {
+          const cls = s.estado === 'anulado' ? 'estado-anulado' : 'estado-ganador';
+          const label = s.estado === 'anulado' ? 'anulado' : 'ganador';
+          return `<span class="${cls}">#${s.numero} (${label})</span>`;
+        })
+        .join('');
+      const histLabel =
+        raffle.eliminarNumeroAnteriorSorteo && t.sorteados.some((s) => s.estado === 'anulado')
+          ? '<span style="display:block;font-size:0.7rem;margin-bottom:4px;">Números sorteados en esta tirada</span>'
+          : '<span style="display:block;font-size:0.7rem;margin-bottom:4px;">Historial de esta tirada</span>';
+      return `<div class="draw-history">${histLabel}${chips}</div>`;
+    }
+
+    function stopSorteoAnimation() {
+      if (sorteoAnimTimer) {
+        clearInterval(sorteoAnimTimer);
+        sorteoAnimTimer = null;
+      }
+      if (sorteoAnimFinalizeTimer) {
+        clearTimeout(sorteoAnimFinalizeTimer);
+        sorteoAnimFinalizeTimer = null;
+      }
+    }
+
+    function closeSorteoAnimModal(applyPending) {
+      stopSorteoAnimation();
+      const overlay = document.getElementById('overlaySorteoAnim');
+      overlay.classList.remove('open');
+      if (applyPending && pendingSorteoDraw) {
+        const { raffleId, prizeIndex, numero } = pendingSorteoDraw;
+        const raffle = raffleById(raffleId) || activeRaffle();
+        if (raffle) applyDrawResult(raffle, prizeIndex, numero);
+        pendingSorteoDraw = null;
+        showToast(`Ganador: #${numero}`);
+        renderAdminSorteo();
+      }
+    }
+
+    function startSorteoAnimation(raffle, prizeIndex, winnerNum) {
+      const premio = raffle.premios[prizeIndex];
+      const pool = getPaidNumbers(raffle);
+      const animNums = pool.length ? pool : [winnerNum];
+      const overlay = document.getElementById('overlaySorteoAnim');
+      const numEl = document.getElementById('sorteoAnimNum');
+      const titleEl = document.getElementById('sorteoAnimTitle');
+      const subEl = document.getElementById('sorteoAnimSub');
+      const closeBtn = document.getElementById('sorteoAnimClose');
+      const premioEl = document.getElementById('sorteoAnimPremio');
+      const progressEl = document.getElementById('sorteoAnimProgress');
+
+      premioEl.textContent = premio;
+      titleEl.textContent = 'Sorteando…';
+      subEl.textContent = '';
+      closeBtn.style.display = 'none';
+      if (progressEl) {
+        progressEl.style.width = '0%';
+        progressEl.style.transition = 'none';
+      }
+      overlay.classList.add('open');
+      stopSorteoAnimation();
+
+      const startedAt = Date.now();
+
+      const showWinner = () => {
+        if (progressEl) {
+          progressEl.style.transition = 'width 0.15s ease-out';
+          progressEl.style.width = '100%';
+        }
+        numEl.textContent = String(winnerNum);
+        titleEl.textContent = '¡Número ganador!';
+        const wdni = state.numbers[winnerNum]?.dni;
+        subEl.textContent = wdni ? memberDisplayName(wdni) : '';
+        closeBtn.style.display = 'block';
+      };
+
+      sorteoAnimTimer = setInterval(() => {
+        const pick = animNums[Math.floor(Math.random() * animNums.length)];
+        numEl.textContent = String(pick);
+        const elapsed = Date.now() - startedAt;
+        const pct = Math.min(100, (elapsed / SORTEO_ANIM_MS) * 100);
+        if (progressEl) {
+          progressEl.style.transition = 'width 0.08s linear';
+          progressEl.style.width = `${pct}%`;
+        }
+      }, 80);
+
+      sorteoAnimFinalizeTimer = setTimeout(() => {
+        if (sorteoAnimTimer) {
+          clearInterval(sorteoAnimTimer);
+          sorteoAnimTimer = null;
+        }
+        showWinner();
+      }, SORTEO_ANIM_MS);
+    }
+
+    function requestSorteoDraw(prizeIndex, isRepeat) {
+      const raffle = sorteoRaffle();
+      if (!raffle) {
+        showToast('No hay rifa seleccionada');
+        return;
+      }
+      if (raffle.sorteoDesactivado) {
+        showToast('El sorteo está desactivado para esta rifa');
+        return;
+      }
+
+      syncTiradasArray(raffle);
+      const prev = raffle.sorteoTiradas[prizeIndex];
+      normalizeTiradaEntry(prev);
+      if (tiradaTieneGanador(prev) && !raffle.permitirRepetirTirada) {
+        showToast('Esta tirada ya fue realizada');
+        return;
+      }
+
+      const run = () => {
+        const pool = buildDrawPool(raffle, prizeIndex);
+        if (!pool.length) {
+          showToast('No hay números pagados disponibles para esta tirada');
+          return;
+        }
+        const numero = pool[Math.floor(Math.random() * pool.length)];
+        pendingSorteoDraw = { raffleId: raffle.id, prizeIndex, numero };
+        startSorteoAnimation(raffle, prizeIndex, numero);
+      };
+      if (isRepeat) {
+        openConfirm(
+          'Repetir tirada',
+          `¿Volver a sortear «${raffle.premios[prizeIndex]}»?${
+            raffle.eliminarNumeroAnteriorSorteo && prev?.numero != null
+              ? ` El #${prev.numero} quedará anulado en esta tirada.`
+              : ''
+          }`,
+          run
+        );
+      } else {
+        run();
+      }
+    }
+
+    function renderAdminSorteo() {
+      const wrap = document.getElementById('adminTabSorteo');
+      const raffle = sorteoRaffle();
+      if (!raffle) {
+        wrap.innerHTML = '<p style="color:var(--muted);">Seleccioná una rifa desde la lista.</p>';
+        return;
+      }
+      syncTiradasArray(raffle);
+
+      if (raffle.sorteoDesactivado) {
+        wrap.innerHTML = `
+          <button type="button" class="btn btn-ghost btn-sm" id="adminSorteoBackRifas" style="width:100%;margin-bottom:12px;">← Volver a Rifas</button>
+          <p style="color:var(--muted);margin-bottom:12px;">El sorteo está desactivado para esta rifa. Podés habilitarlo en <strong>Editar</strong>.</p>
+          <p style="font-size:0.85rem;color:var(--muted);">Números pagados: ${getPaidNumbers(raffle).length}</p>`;
+        document.getElementById('adminSorteoBackRifas').addEventListener('click', () => {
+          adminSorteoRaffleId = null;
+          adminTab = 'rifas';
+          renderAdmin();
+        });
+        return;
+      }
+
+      const paidCount = getPaidNumbers(raffle).length;
+      const cards = raffle.premios
+        .map((premio, index) => {
+          const t = raffle.sorteoTiradas[index];
+          const hasDraw = tiradaTieneGanador(t);
+          const showRepeat = hasDraw && raffle.permitirRepetirTirada;
+          const showFirst = !hasDraw;
+          normalizeTiradaEntry(t);
+          const numGanador = hasDraw ? tiradaNumeroActual(t) : null;
+          const resultHtml = hasDraw
+            ? `<div class="result">Ganador: <strong>#${numGanador}</strong> · ${escapeHtml(t.ganador || '')}<br><span style="font-size:0.75rem;">${escapeHtml(formatDateTime(t.drawnAt))}</span></div>${drawHistoryHtml(raffle, t)}`
+            : `<div class="result">Sin tirar aún · ${paidCount} números pagados en juego</div>`;
+          let btnHtml = '';
+          if (showFirst) {
+            btnHtml = `<button type="button" class="btn btn-sm btn-primary" data-draw-index="${index}" data-draw-repeat="0">Realizar tirada</button>`;
+          } else if (showRepeat) {
+            btnHtml = `<button type="button" class="btn btn-sm btn-primary" data-draw-index="${index}" data-draw-repeat="1">Repetir tirada</button>`;
+          }
+          return `
+          <div class="draw-card ${hasDraw ? 'won' : ''}">
+            <div class="premio">${escapeHtml(premio)}</div>
+            ${resultHtml}
+            ${btnHtml}
+          </div>`;
+        })
+        .join('');
+
+      wrap.innerHTML = `
+        <button type="button" class="btn btn-ghost btn-sm" id="adminSorteoBackRifas" style="width:100%;margin-bottom:12px;">← Volver a Rifas</button>
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">
+          Una tirada aleatoria por cada premio, solo entre números <strong>pagados</strong> (${paidCount}).
+          ${raffle.permitirRepetirTirada ? ' Se permite repetir tirada.' : ''}
+        </p>
+        ${cards || '<p style="color:var(--muted);">Definí premios en esta rifa.</p>'}
+      `;
+
+      document.getElementById('adminSorteoBackRifas').addEventListener('click', () => {
+        adminSorteoRaffleId = null;
+        adminTab = 'rifas';
+        renderAdmin();
+      });
+    }
+
+    function renderAdminSoldList() {
+      const listEl = document.getElementById('adminSoldList');
+      if (!listEl) return;
+
+      const byUser = {};
+      const raffle = soldRaffle();
+      if (!raffle) {
+        listEl.innerHTML = '<p style="color:var(--muted);">Seleccioná una rifa desde la lista.</p>';
+        return;
+      }
+
+      for (let i = 1; i <= raffle.cantidad; i++) {
+        const data = state.numbers[i];
+        if (!data || data.status === 'free') continue;
+        if (!byUser[data.dni]) byUser[data.dni] = [];
+        byUser[data.dni].push({ num: i, entry: data });
+      }
+
+      const qRaw = adminSoldFilter.trim();
+      const qDigits = qRaw.replace(/\D/g, '');
+      const hasFilter = qRaw.length > 0;
+
+      const hasAnySold = Object.keys(byUser).length > 0;
+
+      const visibleGroups = Object.keys(byUser)
+        .sort(compareMembersByDni)
+        .map((dni) => {
+          const nums = byUser[dni].sort((a, b) => b.num - a.num);
+          const memberHit = hasFilter && soldFilterMemberMatch(dni, qRaw, qDigits);
+          const visibleNums = hasFilter
+            ? nums.filter(({ num }) => memberHit || soldFilterNumberMatch(num, qRaw, qDigits))
+            : nums;
+
+          return { dni, visibleNums };
+        })
+        .filter(({ visibleNums }) => visibleNums.length > 0);
+
+      const groupsHtml = visibleGroups
+        .map(({ dni, visibleNums }) => {
+          const chips = visibleNums
+            .map(({ num, entry }) => {
+              const status = entry.status;
+              const paid = status === 'paid';
+              return `
+              <div class="num-chip ${paid ? 'paid-chip' : ''}">
+                <div class="chip-head">
+                  <span>#${num}</span>
+                  <span class="status">${paid ? 'Pagado' : 'Reservado'}</span>
+                </div>
+                ${chipTimestampsHtml(entry)}
+                ${chipActionsHtml(num, status)}
+              </div>`;
+            })
+            .join('');
+          const m = memberRecord(dni);
+          const header =
+            m.apellido || m.nombre
+              ? `${escapeHtml(m.apellido)}, ${escapeHtml(m.nombre)} · DNI ${escapeHtml(dni)}`
+              : escapeHtml(memberLabel(dni));
+          return `
+          <section class="user-group">
+            <header>${header}</header>
+            <div class="nums">${chips}</div>
+          </section>`;
+        })
+        .join('');
+
+      let listHtml;
+      if (groupsHtml) {
+        listHtml = groupsHtml;
+      } else if (hasAnySold && hasFilter) {
+        listHtml = '<p style="color:var(--muted);">Sin resultados para el filtro ingresado.</p>';
+      } else {
+        listHtml = `<p style="color:var(--muted);">Aún no hay números vendidos en ${escapeHtml(raffle.nombre)}.</p>`;
+      }
+
+      listEl.innerHTML = listHtml;
+      bindAdminSoldChipActions(listEl);
+    }
+
+    function bindAdminSoldChipActions(container) {
+      container.querySelectorAll('[data-num-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const num = Number(btn.dataset.num);
+          const action = btn.dataset.numAction;
+          const entry = ensureNumberEntry(num);
+          if (!entry || entry.status === 'free') return;
+
+          if (action === 'paid' && entry.status === 'reserved') {
+            entry.status = 'paid';
+            entry.paidAt = new Date().toISOString();
+            saveState();
+            showToast(`Número ${num} marcado como pagado`);
+            renderAdminSoldList();
+            refreshPublic();
+            return;
+          }
+
+          if (action === 'unpay' && entry.status === 'paid') {
+            openConfirm(
+              'Deshacer pago',
+              `¿Quitar el pago del número ${num}? La reserva se mantendrá. Se borrará la fecha de pago.`,
+              () => {
+                entry.status = 'reserved';
+                entry.paidAt = null;
+                saveState();
+                showToast(`Pago cancelado · ${num} reservado`);
+                renderAdminSoldList();
+                refreshPublic();
+              }
+            );
+            return;
+          }
+
+          if (action === 'cancel-reserve') {
+            if (entry.status === 'paid') {
+              showToast('Primero cancelá el pago para poder cancelar la reserva');
+              return;
+            }
+            if (entry.status !== 'reserved') return;
+            openConfirm(
+              'Cancelar reserva',
+              `¿Liberar el número ${num}? Se eliminará la fecha de reserva asociada.`,
+              () => {
+                state.numbers[num] = emptyNumber();
+                saveState();
+                showToast(`Reserva cancelada · ${num} libre`);
+                renderAdminSoldList();
+                refreshPublic();
+              }
+            );
+            return;
+          }
+        });
+      });
+    }
+
+    function renderAdminSold() {
+      const wrap = document.getElementById('adminTabVendidos');
+
+      if (!wrap.dataset.bound) {
+        wrap.innerHTML = `
+          <button type="button" class="btn btn-ghost btn-sm" id="adminSoldBackRifas" style="width:100%;margin-bottom:12px;">← Volver a Rifas</button>
+          <div class="filter-row">
+            <input type="search" id="adminSoldFilter" placeholder="Número, DNI, apellido o nombre" autocomplete="off" />
+            <button type="button" class="btn btn-secondary btn-sm" id="adminSoldFilterClear">Limpiar</button>
+          </div>
+          <div class="sold-toolbar">
+            <button type="button" class="btn btn-secondary" id="btnExportSold">Exportar XLSX</button>
+          </div>
+          <div id="adminSoldList"></div>
+        `;
+
+        const filterInput = document.getElementById('adminSoldFilter');
+        filterInput.value = adminSoldFilter;
+        filterInput.addEventListener('input', () => {
+          adminSoldFilter = filterInput.value;
+          renderAdminSoldList();
+        });
+
+        document.getElementById('adminSoldFilterClear').addEventListener('click', () => {
+          adminSoldFilter = '';
+          filterInput.value = '';
+          filterInput.focus();
+          renderAdminSoldList();
+        });
+
+        document.getElementById('btnExportSold').addEventListener('click', exportSoldNumbersXlsx);
+        document.getElementById('adminSoldBackRifas').addEventListener('click', () => {
+          adminSoldRaffleId = null;
+          adminTab = 'rifas';
+          renderAdmin();
+        });
+        wrap.dataset.bound = '1';
+      } else {
+        const filterInput = document.getElementById('adminSoldFilter');
+        if (filterInput && filterInput.value !== adminSoldFilter) {
+          filterInput.value = adminSoldFilter;
+        }
+      }
+
+      renderAdminSoldList();
+    }
+
+    // Events
+    window.addEventListener('hashchange', () => bootAppArea());
+
+    document.querySelectorAll('[data-social-provider]').forEach((btn) => {
+      btn.addEventListener('click', () => startSocialProviderLogin(btn.dataset.socialProvider));
+    });
+    document.getElementById('socialDniContinue').addEventListener('click', completeSocialDniStep);
+    document.getElementById('socialLoginCancel').addEventListener('click', () => {
+      closeSocialLoginOverlay();
+      state.pendingReserveNum = null;
+    });
+    document.getElementById('overlaySocialLogin').addEventListener('click', (e) => {
+      if (e.target.id === 'overlaySocialLogin') {
+        closeSocialLoginOverlay();
+        state.pendingReserveNum = null;
+      }
+    });
+    document.getElementById('socialDniInput').addEventListener('input', () => {
+      const dni = document.getElementById('socialDniInput').value.replace(/\D/g, '');
+      document.getElementById('socialDniInput').value = dni;
+      const profile = document.getElementById('socialDniProfile');
+      if (validateDni(dni) && state.members[dni]) {
+        profile.hidden = false;
+        profile.textContent = `Socio: ${state.members[dni].apellido}, ${state.members[dni].nombre}`;
+      } else {
+        profile.hidden = true;
+      }
+    });
+
+    document.getElementById('sheetClose').addEventListener('click', () => closeOverlay('overlayNum'));
+    document.getElementById('overlayNum').addEventListener('click', (e) => {
+      if (e.target.id === 'overlayNum') closeOverlay('overlayNum');
+    });
+
+    document.getElementById('confirmOk').addEventListener('click', () => {
+      closeOverlay('overlayConfirm');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+    document.getElementById('confirmCancel').addEventListener('click', () => {
+      closeOverlay('overlayConfirm');
+      confirmCallback = null;
+    });
+
+    document.getElementById('btnAdminMenu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAdminMenu();
+    });
+
+    document.querySelectorAll('#adminMenuPanel [data-admin-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => navigateAdmin(btn.dataset.adminTab));
+    });
+
+    document.getElementById('adminMenuPanel').addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('admin-main').addEventListener(
+      'click',
+      (e) => {
+        if (adminTab === 'sorteo') {
+          const drawBtn = e.target.closest('[data-draw-index]');
+          if (drawBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            requestSorteoDraw(Number(drawBtn.dataset.drawIndex), drawBtn.dataset.drawRepeat === '1');
+            return;
+          }
+        }
+        closeAdminMenu();
+      },
+      true
+    );
+
+    document.getElementById('sorteoAnimClose').addEventListener('click', () => closeSorteoAnimModal(true));
+    document.getElementById('overlaySorteoAnim').addEventListener('click', (e) => {
+      if (e.target.id === 'overlaySorteoAnim' && document.getElementById('sorteoAnimClose').style.display === 'block') {
+        closeSorteoAnimModal(true);
+      }
+    });
+
+    document.getElementById('adminPreviewClose').addEventListener('click', () => closeOverlay('overlayAdminPreview'));
+    document.getElementById('overlayAdminPreview').addEventListener('click', (e) => {
+      if (e.target.id === 'overlayAdminPreview') closeOverlay('overlayAdminPreview');
+    });
+
+    // Init
+    loadAppConfig().then(() => bootAppArea());
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { requireEnv, type Env } from './env';
+import { sql } from './db';
+
+type Bindings = Env;
+
+const app = new Hono<{ Bindings: Bindings }>();
+
+app.use(
+  '*',
+  cors({
+    origin: (origin) => origin ?? '*',
+    credentials: true,
+  })
+);
+
+app.get('/api/health', async (c) => {
+  const env = requireEnv(c.env);
+  try {
+    const query = sql(env.DATABASE_URL);
+    await query`SELECT 1`;
+    return c.json({ ok: true, db: 'up' });
+  } catch (e) {
+    return c.json({ ok: false, db: 'down', error: String(e) }, 503);
+  }
+});
+
+app.get('/api/config/public', (c) => {
+  return c.json({
+    oauthProviders: ['google', 'microsoft', 'apple'],
+  });
+});
+
+app.notFound((c) => c.json({ error: 'not_found' }, 404));
+
+export default app;

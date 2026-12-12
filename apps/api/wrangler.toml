@@ -1,0 +1,15 @@
+name = "rifa-tyt-api"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Producción: ruta en tu dominio (Dashboard → Workers → Routes)
+#   tudominio.org/api/*
+# Dev local: wrangler dev (por defecto http://127.0.0.1:8787)
+
+[vars]
+# No secretos aquí. SUPER_ADMIN_EMAIL va en .dev.vars (local) o Secrets (prod).
+
+# wrangler secret put DATABASE_URL
+# wrangler secret put SESSION_SECRET
+# wrangler secret put SUPER_ADMIN_EMAIL

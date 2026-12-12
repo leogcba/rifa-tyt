@@ -1,0 +1,20 @@
+{
+  "name": "rifa-tyt",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @rifa-tyt/web",
+    "dev:api": "npm run dev -w @rifa-tyt/api",
+    "build:web": "npm run build -w @rifa-tyt/web",
+    "deploy:api": "npm run deploy -w @rifa-tyt/api",
+    "db:migrate": "node scripts/migrate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "pg": "^8.13.1"
+  }
+}
