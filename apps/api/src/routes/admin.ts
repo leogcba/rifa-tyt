@@ -3,7 +3,24 @@ import { requireEnv, type Env } from '../env';
 import { sql } from '../db';
 import { normalizeEmail } from '../lib/email';
 import { requireAdmin, type SessionVars } from '../middleware/admin';
-import { fetchActiveRaffle } from '../services/public-home';
+import { requireSuperAdmin } from '../middleware/super-admin';
+import { fetchActiveRaffle, fetchNumerosForRifa } from '../services/public-home';
+import {
+  createRifa,
+  deleteRifa,
+  fetchRifaDetail,
+  setRifaActiva,
+  updateRifa,
+  type RifaUpdateInput,
+} from '../services/rifa-admin';
+import {
+  cancelarReserva,
+  deshacerPago,
+  listVendidos,
+  lookupSocio,
+  markPagado,
+  registroManual,
+} from '../services/vendidos';
 
 type Bindings = Env;
 
@@ -63,4 +80,190 @@ adminRoutes.get('/rifas', async (c) => {
       };
     }),
   });
+});
+
+adminRoutes.post('/rifas', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const id = await createRifa(query);
+  return c.json({ id });
+});
+
+adminRoutes.get('/rifas/:id', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const rifa = await fetchRifaDetail(query, c.req.param('id'));
+  if (!rifa) return c.json({ error: 'not_found' }, 404);
+  return c.json({ rifa });
+});
+
+adminRoutes.patch('/rifas/:id', async (c) => {
+  const env = requireEnv(c.env);
+  const body = await c.req.json<RifaUpdateInput>();
+  const query = sql(env.DATABASE_URL);
+  const result = await updateRifa(query, c.req.param('id'), body);
+  if (!result.ok) {
+    const code = result.error;
+    return c.json({ error: code }, code === 'not_found' ? 404 : 400);
+  }
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/rifas/:id/activar', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const result = await setRifaActiva(query, c.req.param('id'), true);
+  if (!result.ok) return c.json({ error: result.error }, 404);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/rifas/:id/desactivar', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const result = await setRifaActiva(query, c.req.param('id'), false);
+  if (!result.ok) return c.json({ error: result.error }, 404);
+  return c.json({ ok: true });
+});
+
+adminRoutes.delete('/rifas/:id', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const result = await deleteRifa(query, c.req.param('id'));
+  if (!result.ok) {
+    const status = result.error === 'not_found' ? 404 : 409;
+    return c.json({ error: result.error }, status);
+  }
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/rifas/:id/numeros', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const rifa = await fetchRifaDetail(query, c.req.param('id'));
+  if (!rifa) return c.json({ error: 'not_found' }, 404);
+  const numeros = await fetchNumerosForRifa(query, rifa.id, rifa.cantidadNumeros);
+  return c.json({ numeros, numerosPorFila: rifa.numerosPorFila, ventaCerrada: rifa.ventaCerrada });
+});
+
+adminRoutes.get('/rifas/:id/vendidos', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const rifa = await fetchRifaDetail(query, c.req.param('id'));
+  if (!rifa) return c.json({ error: 'not_found' }, 404);
+  const socios = await listVendidos(query, rifa.id);
+  return c.json({
+    rifa: {
+      id: rifa.id,
+      nombre: rifa.nombre,
+      ventaCerrada: rifa.ventaCerrada,
+    },
+    socios,
+  });
+});
+
+adminRoutes.post('/rifas/:rifaId/numeros/:n/marcar-pagado', async (c) => {
+  const env = requireEnv(c.env);
+  const session = c.get('session');
+  const numero = Math.floor(Number(c.req.param('n')));
+  const query = sql(env.DATABASE_URL);
+  const ok = await markPagado(query, c.req.param('rifaId'), numero, session.email);
+  if (!ok) return c.json({ error: 'conflict' }, 409);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/rifas/:rifaId/numeros/:n/deshacer-pago', async (c) => {
+  const env = requireEnv(c.env);
+  const numero = Math.floor(Number(c.req.param('n')));
+  const query = sql(env.DATABASE_URL);
+  const ok = await deshacerPago(query, c.req.param('rifaId'), numero);
+  if (!ok) return c.json({ error: 'conflict' }, 409);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/rifas/:rifaId/numeros/:n/cancelar-reserva', async (c) => {
+  const env = requireEnv(c.env);
+  const numero = Math.floor(Number(c.req.param('n')));
+  const query = sql(env.DATABASE_URL);
+  const ok = await cancelarReserva(query, c.req.param('rifaId'), numero);
+  if (!ok) return c.json({ error: 'conflict' }, 409);
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/socios/:dni', async (c) => {
+  const env = requireEnv(c.env);
+  const dni = c.req.param('dni').replace(/\D/g, '');
+  if (dni.length < 7 || dni.length > 8) return c.json({ error: 'invalid_dni' }, 400);
+  const query = sql(env.DATABASE_URL);
+  const result = await lookupSocio(query, dni);
+  return c.json(
+    result.found
+      ? { found: true, apellido: result.apellido, nombre: result.nombre }
+      : { found: false }
+  );
+});
+
+adminRoutes.post('/rifas/:id/registro-manual', async (c) => {
+  const env = requireEnv(c.env);
+  const body = await c.req.json<{
+    dni?: string;
+    apellido?: string;
+    nombre?: string;
+    numeros?: number[];
+  }>();
+  const dni = String(body.dni ?? '').replace(/\D/g, '');
+  if (dni.length < 7 || dni.length > 8) return c.json({ error: 'invalid_dni' }, 400);
+  const query = sql(env.DATABASE_URL);
+  const result = await registroManual(query, c.req.param('id'), {
+    dni,
+    apellido: String(body.apellido ?? ''),
+    nombre: String(body.nombre ?? ''),
+    numeros: body.numeros ?? [],
+  });
+  if (!result.ok) {
+    const status =
+      result.error === 'not_found' ? 404 : result.error === 'venta_cerrada' ? 409 : 400;
+    return c.json({ error: result.error }, status);
+  }
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/usuarios', requireSuperAdmin, async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const rows = await query`SELECT email, created_at FROM administrador ORDER BY email ASC`;
+  return c.json({
+    superAdministratorEmail: env.SUPER_ADMIN_EMAIL,
+    administradores: rows.map((r) => ({
+      email: String((r as { email: string }).email),
+      createdAt: String((r as { created_at: string }).created_at),
+    })),
+  });
+});
+
+adminRoutes.post('/usuarios', requireSuperAdmin, async (c) => {
+  const env = requireEnv(c.env);
+  const session = c.get('session');
+  const body = await c.req.json<{ email?: string }>();
+  const email = normalizeEmail(String(body.email ?? ''));
+  if (!email.includes('@')) return c.json({ error: 'invalid_email' }, 400);
+  if (email === normalizeEmail(env.SUPER_ADMIN_EMAIL)) {
+    return c.json({ error: 'is_super' }, 400);
+  }
+  const query = sql(env.DATABASE_URL);
+  await query`
+    INSERT INTO administrador (email, created_by_email) VALUES (${email}, ${session.email})
+    ON CONFLICT (email) DO NOTHING
+  `;
+  return c.json({ ok: true });
+});
+
+adminRoutes.delete('/usuarios/:email', requireSuperAdmin, async (c) => {
+  const env = requireEnv(c.env);
+  const email = normalizeEmail(decodeURIComponent(c.req.param('email')));
+  if (email === normalizeEmail(env.SUPER_ADMIN_EMAIL)) {
+    return c.json({ error: 'is_super' }, 400);
+  }
+  const query = sql(env.DATABASE_URL);
+  await query`DELETE FROM administrador WHERE lower(email) = ${email}`;
+  return c.json({ ok: true });
 });

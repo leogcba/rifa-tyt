@@ -4,7 +4,11 @@ import type {
   OAuthProvider,
   PublicHomeResponse,
   PublicSession,
+  EstadoNumero,
+  RifaDetail,
   RifaListItem,
+  RifaUpdatePayload,
+  VendidoSocio,
 } from './types';
 
 async function parseJson<T>(res: Response): Promise<T> {
@@ -117,5 +121,135 @@ export async function fetchAdminMe() {
     email: string;
     role: 'super' | 'admin';
     dni?: string;
+    apellido?: string;
+    nombre?: string;
   }>(await fetch(apiUrl('/api/admin/me'), fetchOpts));
+}
+
+export async function createAdminRifa() {
+  return parseJson<{ id: string }>(
+    await fetch(apiUrl('/api/admin/rifas'), { ...fetchOpts, method: 'POST' })
+  );
+}
+
+export async function fetchAdminRifa(id: string) {
+  return parseJson<{ rifa: RifaDetail }>(await fetch(apiUrl(`/api/admin/rifas/${id}`), fetchOpts));
+}
+
+export async function updateAdminRifa(id: string, body: RifaUpdatePayload) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${id}`), {
+      ...fetchOpts,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+export async function activarAdminRifa(id: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${id}/activar`), { ...fetchOpts, method: 'POST' })
+  );
+}
+
+export async function desactivarAdminRifa(id: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${id}/desactivar`), { ...fetchOpts, method: 'POST' })
+  );
+}
+
+export async function deleteAdminRifa(id: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${id}`), { ...fetchOpts, method: 'DELETE' })
+  );
+}
+
+export async function fetchAdminRifaNumeros(id: string) {
+  return parseJson<{
+    numeros: { numero: number; estado: EstadoNumero }[];
+    numerosPorFila: number;
+    ventaCerrada: boolean;
+  }>(await fetch(apiUrl(`/api/admin/rifas/${id}/numeros`), fetchOpts));
+}
+
+export async function fetchAdminVendidos(rifaId: string) {
+  return parseJson<{
+    rifa: { id: string; nombre: string; ventaCerrada: boolean };
+    socios: VendidoSocio[];
+  }>(await fetch(apiUrl(`/api/admin/rifas/${rifaId}/vendidos`), fetchOpts));
+}
+
+export async function marcarPagado(rifaId: string, numero: number) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/numeros/${numero}/marcar-pagado`), {
+      ...fetchOpts,
+      method: 'POST',
+    })
+  );
+}
+
+export async function deshacerPago(rifaId: string, numero: number) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/numeros/${numero}/deshacer-pago`), {
+      ...fetchOpts,
+      method: 'POST',
+    })
+  );
+}
+
+export async function cancelarReserva(rifaId: string, numero: number) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/numeros/${numero}/cancelar-reserva`), {
+      ...fetchOpts,
+      method: 'POST',
+    })
+  );
+}
+
+export async function lookupSocioByDni(dni: string) {
+  return parseJson<{ found: boolean; apellido?: string; nombre?: string }>(
+    await fetch(apiUrl(`/api/admin/socios/${encodeURIComponent(dni)}`), fetchOpts)
+  );
+}
+
+export async function registroManualReserva(
+  rifaId: string,
+  body: { dni: string; apellido: string; nombre: string; numeros: number[] }
+) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/registro-manual`), {
+      ...fetchOpts,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+export async function fetchAdminUsuarios() {
+  return parseJson<{
+    superAdministratorEmail: string;
+    administradores: { email: string; createdAt: string }[];
+  }>(await fetch(apiUrl('/api/admin/usuarios'), fetchOpts));
+}
+
+export async function addAdminUsuario(email: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl('/api/admin/usuarios'), {
+      ...fetchOpts,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    })
+  );
+}
+
+export async function removeAdminUsuario(email: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/usuarios/${encodeURIComponent(email)}`), {
+      ...fetchOpts,
+      method: 'DELETE',
+    })
+  );
 }

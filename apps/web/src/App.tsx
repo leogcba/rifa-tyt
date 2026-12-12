@@ -7,7 +7,10 @@ import { AdminGate } from './pages/admin/AdminGate';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminLandingRedirect } from './pages/admin/AdminLandingRedirect';
 import { AdminRifasPage } from './pages/admin/AdminRifasPage';
-import { AdminVendidosPlaceholder } from './pages/admin/AdminVendidosPlaceholder';
+import { AdminRifaEditPage } from './pages/admin/AdminRifaEditPage';
+import { AdminSorteoPage } from './pages/admin/AdminSorteoPage';
+import { AdminUsuariosPage } from './pages/admin/AdminUsuariosPage';
+import { AdminVendidosPage } from './pages/admin/AdminVendidosPage';
 
 const { Header, Content } = Layout;
 
@@ -49,7 +52,10 @@ export function App() {
               <Route element={<AdminLayout />}>
                 <Route index element={<AdminLandingRedirect />} />
                 <Route path="rifas" element={<AdminRifasPage />} />
-                <Route path="vendidos" element={<AdminVendidosPlaceholder />} />
+                <Route path="rifas/:rifaId/editar" element={<AdminRifaEditPage />} />
+                <Route path="rifas/:rifaId/vendidos" element={<AdminVendidosPage />} />
+                <Route path="rifas/:rifaId/sorteo" element={<AdminSorteoPage />} />
+                <Route path="usuarios" element={<AdminUsuariosPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

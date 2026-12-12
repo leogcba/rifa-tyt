@@ -8,8 +8,14 @@ export function AdminLandingRedirect() {
 
   useEffect(() => {
     fetchAdminLanding()
-      .then((l) => setTarget(l.defaultView === 'vendidos' ? 'vendidos' : 'rifas'))
-      .catch(() => setTarget('rifas'));
+      .then((l) => {
+        if (l.defaultView === 'vendidos' && l.rifaActivaId) {
+          setTarget(`/admin/rifas/${l.rifaActivaId}/vendidos`);
+        } else {
+          setTarget('/admin/rifas');
+        }
+      })
+      .catch(() => setTarget('/admin/rifas'));
   }, []);
 
   if (!target) return <Spin />;

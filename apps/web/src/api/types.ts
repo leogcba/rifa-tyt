@@ -48,3 +48,46 @@ export type RifaListItem = {
   ventaCerrada: boolean;
   cantidadNumeros: number;
 };
+
+export type RifaDetail = {
+  id: string;
+  nombre: string;
+  fechaSorteo: string;
+  precio: string;
+  cantidadNumeros: number;
+  numerosPorFila: number;
+  activa: boolean;
+  permitirRepetirTirada: boolean;
+  eliminarNumeroAnteriorSorteo: boolean;
+  ventaCerrada: boolean;
+  sorteoDesactivado: boolean;
+  ganadoresNoReparticipan: boolean;
+  premios: string[];
+  maxNumeroVendido: number;
+};
+
+export type RifaUpdatePayload = {
+  nombre: string;
+  fechaSorteo: string;
+  precio: string;
+  cantidadNumeros: number;
+  numerosPorFila: number;
+  permitirRepetirTirada: boolean;
+  eliminarNumeroAnteriorSorteo: boolean;
+  ventaCerrada: boolean;
+  sorteoDesactivado: boolean;
+  ganadoresNoReparticipan: boolean;
+  premios: string[];
+};
+
+export type VendidoSocio = {
+  dni: string;
+  apellido: string;
+  nombre: string;
+  numeros: {
+    numero: number;
+    estado: 'reservado' | 'pagado';
+    reservadoAt: string | null;
+    pagadoAt: string | null;
+  }[];
+};
