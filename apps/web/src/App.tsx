@@ -20,11 +20,12 @@ function AppContent() {
   const [apiStatus, setApiStatus] = useState<string>('…');
 
   useEffect(() => {
+    if (!isAdmin) return;
     fetch(apiUrl('/api/health'))
       .then((r) => r.json())
       .then((d) => setApiStatus(d.ok ? 'API ok' : 'API error'))
       .catch(() => setApiStatus('API no alcanzable'));
-  }, []);
+  }, [isAdmin]);
 
   const apiOk = apiStatus === 'API ok';
 
@@ -42,9 +43,11 @@ function AppContent() {
         <Link to="/" style={{ color: 'inherit', fontWeight: 700, fontSize: 16 }}>
           Rifa TyT
         </Link>
-        <Tag color={apiOk ? 'success' : 'warning'} style={{ margin: 0 }}>
-          {apiStatus}
-        </Tag>
+        {isAdmin && (
+          <Tag color={apiOk ? 'success' : 'warning'} style={{ margin: 0 }}>
+            {apiStatus}
+          </Tag>
+        )}
       </Header>
       <Content style={{ padding: '24px 16px' }}>
         <div style={{ maxWidth: isAdmin ? 920 : 480, margin: '0 auto' }}>

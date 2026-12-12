@@ -248,8 +248,7 @@ export function PublicHomePage() {
             {raffle.nombre}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Sorteo: {formatSorteoDate(raffle.fechaSorteo)} · {raffle.cantidadNumeros} números ·{' '}
-            {raffle.numerosPorFila} por fila
+            Sorteo: {formatSorteoDate(raffle.fechaSorteo)} · {raffle.cantidadNumeros} números
             {raffle.ventaCerrada ? ' · Venta cerrada' : ''}
           </Typography.Text>
         </div>
