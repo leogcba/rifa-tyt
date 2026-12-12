@@ -391,7 +391,7 @@ Solo afecta la experiencia del panel (no reglas de negocio). En producción pued
 
 ## 11. Fuera de alcance (explícito en mock-up)
 
-- Integración OAuth real (el mock simula proveedores y emails).
+- ~~Integración OAuth real~~ implementada (Google/Microsoft/Apple); el mock sigue disponible en desarrollo.
 - Notificaciones (email/WhatsApp) de reserva o pago.
 - Pasarela de pagos en línea.
 - Múltiples rifas activas a la vez en público.

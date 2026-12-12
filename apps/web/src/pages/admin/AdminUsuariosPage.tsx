@@ -11,12 +11,12 @@ import {
 export function AdminUsuariosPage() {
   const [superEmail, setSuperEmail] = useState('');
   const [admins, setAdmins] = useState<{ email: string; createdAt: string }[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [booting, setBooting] = useState(true);
   const [isSuper, setIsSuper] = useState(false);
   const [form] = Form.useForm();
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (initial = false) => {
+    if (initial) setBooting(true);
     try {
       const me = await fetchAdminMe();
       setIsSuper(me.role === 'super');
@@ -25,30 +25,36 @@ export function AdminUsuariosPage() {
       setSuperEmail(data.superAdministratorEmail);
       setAdmins(data.administradores);
     } catch {
-      message.error('No se pudo cargar usuarios');
+      if (initial) message.error('No se pudo cargar usuarios');
     } finally {
-      setLoading(false);
+      if (initial) setBooting(false);
     }
   };
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, []);
 
   const onAdd = async () => {
-    const email = String(form.getFieldValue('email') ?? '').trim();
+    const email = String(form.getFieldValue('email') ?? '').trim().toLowerCase();
     if (!email) return;
     try {
       await addAdminUsuario(email);
       form.resetFields();
+      setAdmins((prev) =>
+        prev.some((a) => a.email.toLowerCase() === email)
+          ? prev
+          : [...prev, { email, createdAt: new Date().toISOString() }].sort((a, b) =>
+              a.email.localeCompare(b.email)
+            )
+      );
       message.success('Administrador agregado');
-      await load();
     } catch {
       message.error('No se pudo agregar');
     }
   };
 
-  if (!loading && !isSuper) {
+  if (!booting && !isSuper) {
     return (
       <Card title="Usuarios">
         <Typography.Paragraph>
@@ -60,7 +66,7 @@ export function AdminUsuariosPage() {
   }
 
   return (
-    <Card title="Usuarios" loading={loading}>
+    <Card title="Usuarios" loading={booting}>
       <Typography.Paragraph>
         <strong>SuperAdministrador</strong> (solo lectura)
       </Typography.Paragraph>
@@ -76,11 +82,15 @@ export function AdminUsuariosPage() {
                 key="del"
                 danger
                 type="link"
-                onClick={() =>
-                  removeAdminUsuario(a.email)
-                    .then(load)
-                    .catch(() => message.error('No se pudo quitar'))
-                }
+                onClick={async () => {
+                  try {
+                    await removeAdminUsuario(a.email);
+                    setAdmins((prev) => prev.filter((x) => x.email !== a.email));
+                    message.success('Administrador quitado');
+                  } catch {
+                    message.error('No se pudo quitar');
+                  }
+                }}
               >
                 Quitar
               </Button>,

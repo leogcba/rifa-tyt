@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, ejecutarSorteo, fetchAdminSorteo } from '../../api/client';
 import type { SorteoRifaView, TiradaSorteoView } from '../../api/types';
 import { SorteoDrawModal } from '../../components/SorteoDrawModal';
+import { patchTiradaAfterDraw } from '../../lib/patchSorteo';
 
 function formatWhen(iso: string | null) {
   if (!iso) return '—';
@@ -20,43 +21,53 @@ function hasValidWinner(t: TiradaSorteoView) {
 export function AdminSorteoPage() {
   const { rifaId } = useParams<{ rifaId: string }>();
   const [sorteo, setSorteo] = useState<SorteoRifaView | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [booting, setBooting] = useState(true);
+  const [drawBusy, setDrawBusy] = useState<number | null>(null);
   const [anim, setAnim] = useState<{
     premio: string;
     pool: number[];
     winner: { numero: number; apellido: string; nombre: string };
+    orden: number;
+    repeat: boolean;
+    sorteadoAt: string;
   } | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (initial = false) => {
     if (!rifaId) return;
-    setLoading(true);
+    if (initial) setBooting(true);
     try {
       const { sorteo: s } = await fetchAdminSorteo(rifaId);
       setSorteo(s);
     } catch {
-      message.error('No se pudo cargar el sorteo');
+      if (initial) message.error('No se pudo cargar el sorteo');
     } finally {
-      setLoading(false);
+      if (initial) setBooting(false);
     }
   }, [rifaId]);
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [load]);
 
   const runDraw = (orden: number, repeat: boolean, tirada: TiradaSorteoView) => {
     if (!rifaId || !sorteo) return;
     const go = async () => {
+      setDrawBusy(orden);
       try {
         const res = await ejecutarSorteo(rifaId, orden, repeat);
         setAnim({
           premio: res.premio,
           pool: res.pool,
           winner: { numero: res.numero, apellido: res.apellido, nombre: res.nombre },
+          orden,
+          repeat,
+          sorteadoAt: res.sorteadoAt,
         });
       } catch (e) {
         const detail = e instanceof ApiError ? e.code : 'error';
         message.error(`No se pudo sortear (${detail})`);
+      } finally {
+        setDrawBusy(null);
       }
     };
 
@@ -84,7 +95,7 @@ export function AdminSorteoPage() {
   if (!rifaId) return null;
 
   return (
-    <Card loading={loading} title={sorteo ? `Sorteo — ${sorteo.nombre}` : 'Sorteo'}>
+    <Card loading={booting} title={sorteo ? `Sorteo — ${sorteo.nombre}` : 'Sorteo'}>
       <Link to="/admin/rifas">← Volver a Rifas</Link>
 
       {sorteo?.sorteoDesactivado && (
@@ -139,12 +150,18 @@ export function AdminSorteoPage() {
                 )}
                 <Space wrap>
                   {!won && (
-                    <Button type="primary" onClick={() => runDraw(t.orden, false, t)}>
+                    <Button
+                      type="primary"
+                      loading={drawBusy === t.orden}
+                      onClick={() => runDraw(t.orden, false, t)}
+                    >
                       Realizar tirada
                     </Button>
                   )}
                   {won && sorteo.permitirRepetirTirada && (
-                    <Button onClick={() => runDraw(t.orden, true, t)}>Repetir tirada</Button>
+                    <Button loading={drawBusy === t.orden} onClick={() => runDraw(t.orden, true, t)}>
+                      Repetir tirada
+                    </Button>
                   )}
                 </Space>
               </Card>
@@ -159,8 +176,20 @@ export function AdminSorteoPage() {
         pool={anim?.pool ?? []}
         winner={anim?.winner ?? { numero: 0, apellido: '', nombre: '' }}
         onClose={() => {
+          if (anim && sorteo) {
+            setSorteo((prev) =>
+              prev
+                ? patchTiradaAfterDraw(prev, anim.orden, {
+                    numero: anim.winner.numero,
+                    apellido: anim.winner.apellido,
+                    nombre: anim.winner.nombre,
+                    sorteadoAt: anim.sorteadoAt,
+                    repeat: anim.repeat,
+                  })
+                : prev
+            );
+          }
           setAnim(null);
-          void load();
         }}
       />
     </Card>

@@ -32,6 +32,13 @@ import type { VendidoSocio } from '../../api/types';
 import { NumberGrid } from '../../components/NumberGrid';
 import { getAdminSoldPrefs, setAdminSoldPrefs } from '../../lib/filterPrefs';
 import { exportVendidosXlsx } from '../../lib/exportVendidosXlsx';
+import {
+  patchCancelarReserva,
+  patchDeshacerPago,
+  patchManualGridLibre,
+  patchManualRegistro,
+  patchMarcarPagado,
+} from '../../lib/patchVendidos';
 import { matchesVendidosSearch } from '../../lib/textSearch';
 
 function formatWhen(iso: string | null) {
@@ -44,7 +51,8 @@ export function AdminVendidosPage() {
   const [rifaNombre, setRifaNombre] = useState('');
   const [ventaCerrada, setVentaCerrada] = useState(false);
   const [socios, setSocios] = useState<VendidoSocio[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [booting, setBooting] = useState(true);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'reservado' | 'pagado' | null>(null);
   const searchRef = useRef(search);
@@ -56,25 +64,27 @@ export function AdminVendidosPage() {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [dniHint, setDniHint] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (initial = false) => {
     if (!rifaId) return;
-    setLoading(true);
+    if (initial) setBooting(true);
     try {
       const data = await fetchAdminVendidos(rifaId);
       setRifaNombre(data.rifa.nombre);
       setVentaCerrada(data.rifa.ventaCerrada);
       setSocios(data.socios);
-      const prefs = getAdminSoldPrefs(rifaId);
-      setSearch(prefs.search);
-      searchRef.current = prefs.search;
-      setStatusFilter(prefs.status);
+      if (initial) {
+        const prefs = getAdminSoldPrefs(rifaId);
+        setSearch(prefs.search);
+        searchRef.current = prefs.search;
+        setStatusFilter(prefs.status);
+      }
     } finally {
-      setLoading(false);
+      if (initial) setBooting(false);
     }
   }, [rifaId]);
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [load]);
 
   useEffect(() => {
@@ -93,8 +103,6 @@ export function AdminVendidosPage() {
       .filter((s) => s.numeros.length > 0)
       .filter((s) => matchesVendidosSearch(search, s));
   }, [socios, search, statusFilter]);
-
-  const refreshOne = () => void load();
 
   const openManual = async () => {
     if (ventaCerrada) {
@@ -147,17 +155,27 @@ export function AdminVendidosPage() {
       title: 'Confirmar registro manual',
       content: `Reservar números ${[...selected].sort((a, b) => a - b).join(', ')} para DNI ${dni}?`,
       onOk: async () => {
+        const nums = [...selected];
         await registroManualReserva(rifaId, {
           dni,
           apellido: v.apellido,
           nombre: v.nombre,
-          numeros: [...selected],
+          numeros: nums,
         });
+        setSocios((prev) =>
+          patchManualRegistro(prev, {
+            dni,
+            apellido: v.apellido,
+            nombre: v.nombre,
+            numeros: nums,
+          })
+        );
+        setManualNumeros((prev) => patchManualGridLibre(prev, nums));
+        setSelected(new Set());
         message.success('Reservas registradas');
         setManualOpen(false);
         setSearch(dni);
         searchRef.current = dni;
-        await load();
       },
     });
   };
@@ -195,7 +213,7 @@ export function AdminVendidosPage() {
 
   return (
     <Card
-      loading={loading}
+      loading={booting}
       title={rifaNombre ? `Números vendidos — ${rifaNombre}` : 'Números vendidos'}
     >
       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -285,25 +303,44 @@ export function AdminVendidosPage() {
                         <Button
                           size="small"
                           type="primary"
-                          onClick={() =>
-                            marcarPagado(rifaId, n.numero)
-                              .then(refreshOne)
-                              .catch(() => message.error('No se pudo marcar'))
-                          }
+                          loading={busyKey === `${s.dni}-${n.numero}-pagado`}
+                          onClick={async () => {
+                            const key = `${s.dni}-${n.numero}-pagado`;
+                            setBusyKey(key);
+                            try {
+                              await marcarPagado(rifaId, n.numero);
+                              setSocios((prev) => patchMarcarPagado(prev, s.dni, n.numero));
+                              message.success('Marcado como pagado');
+                            } catch {
+                              message.error('No se pudo marcar');
+                            } finally {
+                              setBusyKey(null);
+                            }
+                          }}
                         >
                           Marcar pagado
                         </Button>
                         <Button
                           size="small"
                           danger
+                          loading={busyKey === `${s.dni}-${n.numero}-cancel`}
                           onClick={() =>
                             Modal.confirm({
                               title: 'Cancelar reserva',
                               content: `¿Liberar el número ${n.numero}?`,
-                              onOk: () =>
-                                cancelarReserva(rifaId, n.numero)
-                                  .then(refreshOne)
-                                  .catch(() => message.error('No se pudo cancelar')),
+                              onOk: async () => {
+                                const key = `${s.dni}-${n.numero}-cancel`;
+                                setBusyKey(key);
+                                try {
+                                  await cancelarReserva(rifaId, n.numero);
+                                  setSocios((prev) => patchCancelarReserva(prev, s.dni, n.numero));
+                                  message.success('Reserva cancelada');
+                                } catch {
+                                  message.error('No se pudo cancelar');
+                                } finally {
+                                  setBusyKey(null);
+                                }
+                              },
                             })
                           }
                         >
@@ -314,11 +351,20 @@ export function AdminVendidosPage() {
                     {n.estado === 'pagado' && rifaId && (
                       <Button
                         size="small"
-                        onClick={() =>
-                          deshacerPago(rifaId, n.numero)
-                            .then(refreshOne)
-                            .catch(() => message.error('No se pudo deshacer'))
-                        }
+                        loading={busyKey === `${s.dni}-${n.numero}-undo`}
+                        onClick={async () => {
+                          const key = `${s.dni}-${n.numero}-undo`;
+                          setBusyKey(key);
+                          try {
+                            await deshacerPago(rifaId, n.numero);
+                            setSocios((prev) => patchDeshacerPago(prev, s.dni, n.numero));
+                            message.success('Pago deshecho');
+                          } catch {
+                            message.error('No se pudo deshacer');
+                          } finally {
+                            setBusyKey(null);
+                          }
+                        }}
                       >
                         Deshacer pago
                       </Button>

@@ -1,7 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Modal, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   activarAdminRifa,
@@ -11,6 +11,7 @@ import {
   fetchAdminRifas,
 } from '../../api/client';
 import type { RifaListItem } from '../../api/types';
+import { patchRifaActiva, patchRifaRemoved } from '../../lib/patchRifasList';
 
 function formatDate(iso: string) {
   const [y, m, d] = iso.split('-');
@@ -19,17 +20,23 @@ function formatDate(iso: string) {
 
 export function AdminRifasPage() {
   const [rifas, setRifas] = useState<RifaListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [booting, setBooting] = useState(true);
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
   const nav = useNavigate();
 
-  const reload = () =>
-    fetchAdminRifas()
-      .then((r) => setRifas(r.rifas))
-      .finally(() => setLoading(false));
+  const reload = useCallback(async (initial = false) => {
+    if (initial) setBooting(true);
+    try {
+      const r = await fetchAdminRifas();
+      setRifas(r.rifas);
+    } finally {
+      if (initial) setBooting(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void reload();
-  }, []);
+    void reload(true);
+  }, [reload]);
 
   const onNueva = async () => {
     try {
@@ -74,11 +81,18 @@ export function AdminRifasPage() {
           {r.activa ? (
             <Button
               size="small"
-              onClick={() =>
-                desactivarAdminRifa(r.id)
-                  .then(reload)
-                  .catch(() => message.error('Error'))
-              }
+              loading={rowBusy === `${r.id}-off`}
+              onClick={async () => {
+                setRowBusy(`${r.id}-off`);
+                try {
+                  await desactivarAdminRifa(r.id);
+                  setRifas((prev) => patchRifaActiva(prev, r.id, false));
+                } catch {
+                  message.error('Error');
+                } finally {
+                  setRowBusy(null);
+                }
+              }}
             >
               Desactivar
             </Button>
@@ -86,11 +100,18 @@ export function AdminRifasPage() {
             <Button
               size="small"
               type="primary"
-              onClick={() =>
-                activarAdminRifa(r.id)
-                  .then(reload)
-                  .catch(() => message.error('Error'))
-              }
+              loading={rowBusy === `${r.id}-on`}
+              onClick={async () => {
+                setRowBusy(`${r.id}-on`);
+                try {
+                  await activarAdminRifa(r.id);
+                  setRifas((prev) => patchRifaActiva(prev, r.id, true));
+                } catch {
+                  message.error('Error');
+                } finally {
+                  setRowBusy(null);
+                }
+              }}
             >
               Activar
             </Button>
@@ -100,15 +121,24 @@ export function AdminRifasPage() {
               size="small"
               danger
               type="link"
+              loading={rowBusy === `${r.id}-del`}
               onClick={() =>
                 Modal.confirm({
                   title: 'Dar de baja la rifa',
                   content: 'Se eliminarán todos los datos de esta rifa.',
                   okButtonProps: { danger: true },
-                  onOk: () =>
-                    deleteAdminRifa(r.id)
-                      .then(reload)
-                      .catch(() => message.error('No se pudo eliminar')),
+                  onOk: async () => {
+                    setRowBusy(`${r.id}-del`);
+                    try {
+                      await deleteAdminRifa(r.id);
+                      setRifas((prev) => patchRifaRemoved(prev, r.id));
+                      message.success('Rifa eliminada');
+                    } catch {
+                      message.error('No se pudo eliminar');
+                    } finally {
+                      setRowBusy(null);
+                    }
+                  },
                 })
               }
             >
@@ -131,7 +161,7 @@ export function AdminRifasPage() {
     >
       <Table
         rowKey="id"
-        loading={loading}
+        loading={booting}
         columns={columns}
         dataSource={rifas}
         pagination={false}

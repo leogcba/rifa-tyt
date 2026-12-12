@@ -12,6 +12,12 @@ import {
   startOAuthLogin,
 } from '../api/client';
 import { consumeOAuthReturn } from '../lib/oauthReturn';
+import {
+  patchAfterLogout,
+  patchAfterReserve,
+  patchNumeroEstado,
+  patchSession,
+} from '../lib/patchPublicHome';
 import type { EstadoNumero, OAuthProvider, PublicHomeResponse, PublicSession } from '../api/types';
 import { NumberGrid } from '../components/NumberGrid';
 import { SocialLoginModal } from '../components/SocialLoginModal';
@@ -27,7 +33,7 @@ function socioLabel(apellido: string, nombre: string, dni: string) {
 
 export function PublicHomePage() {
   const [data, setData] = useState<PublicHomeResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [booting, setBooting] = useState(true);
   const [mockAuth, setMockAuth] = useState(false);
   const [oauthEnabled, setOauthEnabled] = useState(false);
   const [enabledProviders, setEnabledProviders] = useState<OAuthProvider[]>([]);
@@ -39,16 +45,19 @@ export function PublicHomePage() {
   const [sheet, setSheet] = useState<{ num: number; title: string; body: string; canReserve: boolean } | null>(
     null
   );
+  const [reserving, setReserving] = useState(false);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
+  /** Solo muestra skeleton en la carga inicial; el resto de refrescos son en silencio. */
+  const refreshHome = useCallback(async (opts?: { initial?: boolean }) => {
+    const initial = opts?.initial ?? false;
+    if (initial) setBooting(true);
     try {
       const home = await fetchPublicHome();
       setData(home);
     } catch {
-      message.error('No se pudo cargar la rifa');
+      if (initial) message.error('No se pudo cargar la rifa');
     } finally {
-      setLoading(false);
+      if (initial) setBooting(false);
     }
   }, []);
 
@@ -60,7 +69,7 @@ export function PublicHomePage() {
     });
     const ret = consumeOAuthReturn();
     if (ret?.ok) {
-      reload().then(() => {
+      void refreshHome().then(() => {
         if (ret.needsDni) {
           setLoginOpen(true);
           setNeedsDni(true);
@@ -70,10 +79,11 @@ export function PublicHomePage() {
       });
     } else if (ret?.error) {
       message.error(`Login: ${ret.error}`);
+      void refreshHome({ initial: true });
     } else {
-      reload();
+      void refreshHome({ initial: true });
     }
-  }, [reload]);
+  }, [refreshHome]);
 
   const session = data?.session ?? null;
   const raffle = data?.raffle;
@@ -86,12 +96,18 @@ export function PublicHomePage() {
     setLoginOpen(true);
   };
 
+  const applyReserve = async (num: number, sess: PublicSession) => {
+    await reservarNumero(num);
+    setData((prev) => (prev ? patchAfterReserve(prev, num, sess) : prev));
+    message.success(`Número ${num} reservado`);
+  };
+
   const handleCell = async (numero: number, estado: EstadoNumero) => {
     if (estado === 'libre' && raffle && !raffle.ventaCerrada) {
       try {
         const det = await fetchNumeroDetalle(numero);
         if (det.estado !== 'libre') {
-          await reload();
+          setData((prev) => (prev ? patchNumeroEstado(prev, numero, det.estado) : prev));
           return;
         }
         setSheet({
@@ -132,32 +148,36 @@ export function PublicHomePage() {
   };
 
   const confirmReserve = async () => {
-    if (!sheet?.canReserve) return;
+    if (!sheet?.canReserve || reserving) return;
     const num = sheet.num;
-    setSheet(null);
     if (!session?.dni) {
+      setSheet(null);
       openLogin('reserve', num);
       return;
     }
+    setReserving(true);
     try {
-      await reservarNumero(num);
-      message.success(`Número ${num} reservado`);
-      await reload();
+      setSheet(null);
+      await applyReserve(num, session);
     } catch (e) {
       if (e instanceof ApiError) message.error(e.code);
       else message.error('Error al reservar');
+    } finally {
+      setReserving(false);
     }
   };
 
   const afterSession = async (s: PublicSession, num: number | null) => {
     setLoginOpen(false);
     setNeedsDni(false);
-    await reload();
+    setPendingNum(null);
+    if (!data) {
+      await refreshHome();
+    }
+    setData((prev) => (prev ? patchSession(prev, s) : prev));
     if (num != null && s.dni) {
       try {
-        await reservarNumero(num);
-        message.success(`Número ${num} reservado`);
-        await reload();
+        await applyReserve(num, s);
       } catch (e) {
         if (e instanceof ApiError) message.error(e.code);
       }
@@ -175,6 +195,7 @@ export function PublicHomePage() {
       if (!res.session.dni) {
         setPendingProvider(provider);
         setNeedsDni(true);
+        setData((prev) => (prev ? patchSession(prev, res.session) : prev));
         return;
       }
       await afterSession(res.session, pendingNum);
@@ -195,16 +216,17 @@ export function PublicHomePage() {
       if (e instanceof ApiError && e.code === 'name_required') {
         message.warning('Completá apellido y nombre para socios nuevos.');
       } else message.error('No se pudo vincular el DNI');
+      throw e;
     }
   };
 
   const onChangeUser = async () => {
     await logout();
-    await reload();
+    setData((prev) => (prev ? patchAfterLogout(prev) : prev));
     openLogin('switch');
   };
 
-  if (loading && !data) {
+  if (booting && !data) {
     return <Card loading />;
   }
 
@@ -321,7 +343,7 @@ export function PublicHomePage() {
         styles={{ body: { paddingBottom: 24 } }}
         extra={
           sheet?.canReserve ? (
-            <Button type="primary" onClick={() => void confirmReserve()}>
+            <Button type="primary" loading={reserving} onClick={() => void confirmReserve()}>
               Reservar
             </Button>
           ) : null
@@ -342,7 +364,13 @@ export function PublicHomePage() {
           <Alert type="info" showIcon message="Al reservar vas a iniciar sesión con tu cuenta social." />
         )}
         {sheet?.canReserve && (
-          <Button type="primary" block size="large" onClick={() => void confirmReserve()}>
+          <Button
+            type="primary"
+            block
+            size="large"
+            loading={reserving}
+            onClick={() => void confirmReserve()}
+          >
             {session?.dni ? 'Confirmar reserva' : 'Reservar'}
           </Button>
         )}
