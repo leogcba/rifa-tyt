@@ -1,4 +1,4 @@
-import { Button, Card, Empty, Space, Tag, Typography, message, Modal } from 'antd';
+import { Button, Card, Empty, Skeleton, Space, Tag, Typography, message, Modal } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, ejecutarSorteo, fetchAdminSorteo } from '../../api/client';
@@ -90,8 +90,12 @@ export function AdminSorteoPage() {
 
   if (!rifaId) return null;
 
+  if (booting) {
+    return <Skeleton active paragraph={{ rows: 6 }} />;
+  }
+
   return (
-    <Card loading={booting} title={sorteo ? `Sorteo — ${sorteo.nombre}` : 'Sorteo'}>
+    <>
       <Link to="/admin/rifas">← Volver a Rifas</Link>
 
       {sorteo?.sorteoDesactivado && (
@@ -188,6 +192,6 @@ export function AdminSorteoPage() {
           setAnim(null);
         }}
       />
-    </Card>
+    </>
   );
 }

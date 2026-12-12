@@ -13,3 +13,88 @@ a:hover {
 .rifa-row-activa td {
   background: rgba(22, 119, 255, 0.04) !important;
 }
+
+.admin-list-card {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.admin-list-card-active {
+  border-color: rgba(22, 119, 255, 0.35);
+  background: rgba(22, 119, 255, 0.04);
+}
+
+.admin-rifa-card-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-rifa-card-meta {
+  flex: 1;
+  min-width: 160px;
+}
+
+.admin-rifa-meta {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.admin-rifa-actions {
+  min-width: 148px;
+}
+
+.admin-rifa-actions a {
+  display: block;
+}
+
+.admin-user-group {
+  margin-bottom: 20px;
+}
+
+.admin-user-group header {
+  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.admin-num-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+
+.admin-num-chip {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fafafa;
+}
+
+.admin-num-chip-paid {
+  border-color: rgba(245, 34, 45, 0.35);
+  background: rgba(255, 241, 240, 0.6);
+}
+
+.admin-chip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.admin-chip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.admin-chip-actions button {
+  width: 100%;
+}

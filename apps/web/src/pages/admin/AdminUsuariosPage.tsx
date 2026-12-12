@@ -1,4 +1,4 @@
-import { Button, Card, Form, Input, List, Typography, message } from 'antd';
+import { Button, Form, Input, Modal, Skeleton, Space, Tag, Typography, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -20,7 +20,6 @@ export function AdminUsuariosPage() {
     try {
       const me = await fetchAdminMe();
       setIsSuper(me.role === 'super');
-      if (me.role !== 'super') return;
       const data = await fetchAdminUsuarios();
       setSuperEmail(data.superAdministratorEmail);
       setAdmins(data.administradores);
@@ -54,60 +53,95 @@ export function AdminUsuariosPage() {
     }
   };
 
-  if (!booting && !isSuper) {
-    return (
-      <Card title="Usuarios">
-        <Typography.Paragraph>
-          Solo el SuperAdministrador puede gestionar administradores.
-        </Typography.Paragraph>
-        <Link to="/admin/rifas">Volver a Rifas</Link>
-      </Card>
-    );
+  if (booting) {
+    return <Skeleton active paragraph={{ rows: 8 }} />;
   }
 
   return (
-    <Card title="Usuarios" loading={booting}>
-      <Typography.Paragraph>
-        <strong>SuperAdministrador</strong> (solo lectura)
+    <Space direction="vertical" style={{ width: '100%' }} size="middle">
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 0, fontSize: 13 }}>
+        Solo el email se registra acá; nombre, apellido y DNI se completan al primer inicio de sesión
+        social. El socio se identifica de forma única por <strong>DNI</strong> (varios perfiles sociales
+        pueden compartir DNI).
       </Typography.Paragraph>
-      <Typography.Paragraph copyable>{superEmail}</Typography.Paragraph>
-      <Typography.Title level={5}>Administradores</Typography.Title>
-      <List
-        dataSource={admins}
-        locale={{ emptyText: 'Sin administradores adicionales' }}
-        renderItem={(a) => (
-          <List.Item
-            actions={[
-              <Button
-                key="del"
-                danger
-                type="link"
-                onClick={async () => {
-                  try {
-                    await removeAdminUsuario(a.email);
-                    setAdmins((prev) => prev.filter((x) => x.email !== a.email));
-                    message.success('Administrador quitado');
-                  } catch {
-                    message.error('No se pudo quitar');
+
+      <div className="admin-list-card admin-list-card-active">
+        <Space wrap>
+          <Typography.Text strong>{superEmail}</Typography.Text>
+          <Tag color="blue">SuperAdministrador</Tag>
+        </Space>
+        <Typography.Paragraph type="secondary" className="admin-rifa-meta" style={{ marginBottom: 0 }}>
+          Definido en la configuración del servidor. No se puede modificar ni eliminar.
+        </Typography.Paragraph>
+      </div>
+
+      {admins.length ? (
+        admins.map((a) => (
+          <div key={a.email} className="admin-list-card">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Space wrap>
+                <Typography.Text strong>{a.email}</Typography.Text>
+                <Tag>Administrador</Tag>
+              </Space>
+              {isSuper && (
+                <Button
+                  type="link"
+                  danger
+                  onClick={() =>
+                    Modal.confirm({
+                      title: 'Quitar administrador',
+                      content: `¿Quitar acceso de administración a ${a.email}?`,
+                      onOk: async () => {
+                        try {
+                          await removeAdminUsuario(a.email);
+                          setAdmins((prev) => prev.filter((x) => x.email !== a.email));
+                          message.success('Administrador quitado');
+                        } catch {
+                          message.error('No se pudo quitar');
+                        }
+                      },
+                    })
                   }
-                }}
-              >
-                Quitar
-              </Button>,
-            ]}
-          >
-            {a.email}
-          </List.Item>
-        )}
-      />
-      <Form form={form} layout="inline" style={{ marginTop: 16 }} onFinish={() => void onAdd()}>
-        <Form.Item name="email" rules={[{ required: true, type: 'email' }]}>
-          <Input placeholder="email@ejemplo.org" />
-        </Form.Item>
-        <Button type="primary" htmlType="submit">
-          Agregar
-        </Button>
-      </Form>
-    </Card>
+                >
+                  Quitar
+                </Button>
+              )}
+            </div>
+          </div>
+        ))
+      ) : (
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+          No hay otros administradores cargados.
+        </Typography.Paragraph>
+      )}
+
+      {isSuper ? (
+        <>
+          <Typography.Text style={{ fontSize: 13 }}>Agregar administrador (email)</Typography.Text>
+          <Form form={form} layout="inline" style={{ width: '100%', flexWrap: 'wrap' }} onFinish={() => void onAdd()}>
+            <Form.Item name="email" rules={[{ required: true, type: 'email' }]} style={{ flex: 1, minWidth: 200 }}>
+              <Input placeholder="persona@dominio.com" autoComplete="off" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit">
+              Agregar
+            </Button>
+          </Form>
+        </>
+      ) : (
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 0, fontSize: 13 }}>
+          Solo el SuperAdministrador puede agregar o quitar administradores.
+        </Typography.Paragraph>
+      )}
+
+      <Link to="/admin/rifas">← Volver a Rifas</Link>
+    </Space>
   );
 }

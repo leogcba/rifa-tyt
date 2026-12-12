@@ -1,6 +1,4 @@
-import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Modal, Space, Table, Tag, Typography, message } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Button, Modal, Skeleton, Space, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -43,128 +41,138 @@ export function AdminRifasPage() {
     }
   };
 
-  const columns: ColumnsType<RifaListItem> = [
-    {
-      title: 'Rifa',
-      dataIndex: 'nombre',
-      render: (_, r) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text strong={r.activa}>{r.nombre}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Sorteo {formatSorteoDate(r.fechaSorteo)} · {r.cantidadNumeros} números
-          </Typography.Text>
-        </Space>
-      ),
-    },
-    {
-      title: 'Estado',
-      width: 160,
-      render: (_, r) => (
-        <Space wrap>
-          {r.activa && <Tag color="blue">Activa</Tag>}
-          {r.ventaCerrada && <Tag>Venta cerrada</Tag>}
-        </Space>
-      ),
-    },
-    {
-      title: 'Acciones',
-      width: 320,
-      render: (_, r) => (
-        <Space wrap size="small">
-          <Link to={`/admin/rifas/${r.id}/vendidos`}>Vendidos</Link>
-          <Link to={`/admin/rifas/${r.id}/sorteo`}>Sorteo</Link>
-          <Link to={`/admin/rifas/${r.id}/editar`}>Editar</Link>
-          {r.activa ? (
-            <Button
-              size="small"
-              loading={rowBusy === `${r.id}-off`}
-              onClick={async () => {
-                setRowBusy(`${r.id}-off`);
-                try {
-                  await desactivarAdminRifa(r.id);
-                  setRifas((prev) => patchRifaActiva(prev, r.id, false));
-                } catch {
-                  message.error('Error');
-                } finally {
-                  setRowBusy(null);
-                }
-              }}
-            >
-              Desactivar
-            </Button>
-          ) : (
-            <Button
-              size="small"
-              type="primary"
-              loading={rowBusy === `${r.id}-on`}
-              onClick={async () => {
-                setRowBusy(`${r.id}-on`);
-                try {
-                  await activarAdminRifa(r.id);
-                  setRifas((prev) => patchRifaActiva(prev, r.id, true));
-                } catch {
-                  message.error('Error');
-                } finally {
-                  setRowBusy(null);
-                }
-              }}
-            >
-              Activar
-            </Button>
-          )}
-          {!r.activa && (
-            <Button
-              size="small"
-              danger
-              type="link"
-              loading={rowBusy === `${r.id}-del`}
-              onClick={() =>
-                Modal.confirm({
-                  title: 'Dar de baja la rifa',
-                  content: 'Se eliminarán todos los datos de esta rifa.',
-                  okButtonProps: { danger: true },
-                  onOk: async () => {
-                    setRowBusy(`${r.id}-del`);
+  if (booting) {
+    return <Skeleton active paragraph={{ rows: 6 }} />;
+  }
+
+  return (
+    <Space direction="vertical" style={{ width: '100%' }} size="middle">
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 0, fontSize: 13 }}>
+        Puede haber cero o una rifa activa. Al activar otra, la actual se desactiva.
+      </Typography.Paragraph>
+
+      {!rifas.length && (
+        <Typography.Paragraph type="secondary">No hay rifas — creá la primera.</Typography.Paragraph>
+      )}
+
+      {rifas.map((r) => (
+        <div
+          key={r.id}
+          className={`admin-list-card${r.activa ? ' admin-list-card-active' : ''}`}
+        >
+          <div className="admin-rifa-card-inner">
+            <div className="admin-rifa-card-meta">
+              <Space wrap align="start">
+                <Typography.Text strong>{r.nombre}</Typography.Text>
+                <Tag color={r.activa ? 'blue' : undefined}>{r.activa ? 'Activa' : 'Inactiva'}</Tag>
+              </Space>
+              <Typography.Paragraph type="secondary" className="admin-rifa-meta" style={{ marginBottom: 0 }}>
+                Sorteo {formatSorteoDate(r.fechaSorteo)} · {r.cantidadNumeros} núm. ·{' '}
+                {r.numerosPorFila ?? 10}/fila
+                {r.ventaCerrada ? ' · Venta cerrada' : ''}
+              </Typography.Paragraph>
+            </div>
+            <Space direction="vertical" size={4} className="admin-rifa-actions">
+              <Link to={`/admin/rifas/${r.id}/vendidos`}>
+                <Button size="small" block>
+                  Números vendidos
+                </Button>
+              </Link>
+              <Link to={`/admin/rifas/${r.id}/sorteo`}>
+                <Button size="small" block>
+                  Sorteo
+                </Button>
+              </Link>
+              {!r.activa && (
+                <Button
+                  size="small"
+                  type="primary"
+                  block
+                  loading={rowBusy === `${r.id}-on`}
+                  onClick={async () => {
+                    setRowBusy(`${r.id}-on`);
                     try {
-                      await deleteAdminRifa(r.id);
-                      setRifas((prev) => patchRifaRemoved(prev, r.id));
-                      message.success('Rifa eliminada');
+                      await activarAdminRifa(r.id);
+                      setRifas((prev) => patchRifaActiva(prev, r.id, true));
                     } catch {
-                      message.error('No se pudo eliminar');
+                      message.error('Error');
                     } finally {
                       setRowBusy(null);
                     }
-                  },
-                })
-              }
-            >
-              Baja
-            </Button>
-          )}
-        </Space>
-      ),
-    },
-  ];
+                  }}
+                >
+                  Activar
+                </Button>
+              )}
+              <Link to={`/admin/rifas/${r.id}/editar`}>
+                <Button size="small" block type="default">
+                  Editar
+                </Button>
+              </Link>
+              {r.activa && (
+                <Button
+                  size="small"
+                  block
+                  loading={rowBusy === `${r.id}-off`}
+                  onClick={() =>
+                    Modal.confirm({
+                      title: 'Desactivar rifa',
+                      content: '¿Dejar la rifa sin estado activo?',
+                      onOk: async () => {
+                        setRowBusy(`${r.id}-off`);
+                        try {
+                          await desactivarAdminRifa(r.id);
+                          setRifas((prev) => patchRifaActiva(prev, r.id, false));
+                        } catch {
+                          message.error('Error');
+                        } finally {
+                          setRowBusy(null);
+                        }
+                      },
+                    })
+                  }
+                >
+                  Desactivar
+                </Button>
+              )}
+              {!r.activa && (
+                <Button
+                  size="small"
+                  block
+                  danger
+                  type="text"
+                  loading={rowBusy === `${r.id}-del`}
+                  onClick={() =>
+                    Modal.confirm({
+                      title: 'Dar de baja la rifa',
+                      content: 'Se eliminarán todos los datos de esta rifa.',
+                      okButtonProps: { danger: true },
+                      onOk: async () => {
+                        setRowBusy(`${r.id}-del`);
+                        try {
+                          await deleteAdminRifa(r.id);
+                          setRifas((prev) => patchRifaRemoved(prev, r.id));
+                          message.success('Rifa eliminada');
+                        } catch {
+                          message.error('No se pudo eliminar');
+                        } finally {
+                          setRowBusy(null);
+                        }
+                      },
+                    })
+                  }
+                >
+                  Baja
+                </Button>
+              )}
+            </Space>
+          </div>
+        </div>
+      ))}
 
-  return (
-    <Card
-      title="Rifas"
-      extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => void onNueva()}>
-          Nueva rifa
-        </Button>
-      }
-    >
-      <Table
-        rowKey="id"
-        loading={booting}
-        columns={columns}
-        dataSource={rifas}
-        pagination={false}
-        size="middle"
-        rowClassName={(r) => (r.activa ? 'rifa-row-activa' : '')}
-        locale={{ emptyText: 'No hay rifas — creá la primera.' }}
-      />
-    </Card>
+      <Button type="primary" block onClick={() => void onNueva()}>
+        + Alta de rifa
+      </Button>
+    </Space>
   );
 }

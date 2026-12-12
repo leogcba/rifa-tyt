@@ -47,6 +47,7 @@ export type RifaListItem = {
   activa: boolean;
   ventaCerrada: boolean;
   cantidadNumeros: number;
+  numerosPorFila: number;
 };
 
 export type RifaDetail = {

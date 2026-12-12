@@ -5,18 +5,17 @@ import {
 } from '@ant-design/icons';
 import {
   Button,
-  Card,
-  Collapse,
   Dropdown,
   Empty,
   Form,
   Input,
   Modal,
+  Skeleton,
   Space,
-  Tag,
   Typography,
   message,
 } from 'antd';
+import type { MenuProps } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -185,12 +184,19 @@ export function AdminVendidosPage() {
     });
   };
 
-  const filterMenu = {
-    selectable: true,
-    selectedKeys: statusFilter ? [statusFilter] : [],
+  const filterOptionLabel = (text: string, key: 'reservado' | 'pagado') => (
+    <span
+      style={{ display: 'flex', justifyContent: 'space-between', gap: 16, minWidth: 140 }}
+    >
+      <span>{text}</span>
+      {statusFilter === key ? <span aria-hidden>✓</span> : <span />}
+    </span>
+  );
+
+  const filterMenu: MenuProps = {
     items: [
-      { key: 'reservado', label: 'Reservados' },
-      { key: 'pagado', label: 'Pagados' },
+      { key: 'reservado', label: filterOptionLabel('Reservados', 'reservado') },
+      { key: 'pagado', label: filterOptionLabel('Pagados', 'pagado') },
     ],
     onClick: ({ key }: { key: string }) => {
       const k = key as 'reservado' | 'pagado';
@@ -214,11 +220,15 @@ export function AdminVendidosPage() {
     ],
   };
 
+  const hasAnySold = socios.some((s) => s.numeros.length > 0);
+  const hasActiveFilters = !!search.trim() || !!statusFilter;
+
+  if (booting) {
+    return <Skeleton active paragraph={{ rows: 8 }} />;
+  }
+
   return (
-    <Card
-      loading={booting}
-      title={rifaNombre ? `Números vendidos — ${rifaNombre}` : 'Números vendidos'}
-    >
+    <>
       <Space direction="vertical" style={{ width: '100%' }} size="middle">
         <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
           <Link to="/admin/rifas">← Volver a Rifas</Link>
@@ -270,37 +280,48 @@ export function AdminVendidosPage() {
           </Dropdown>
         </Space.Compact>
 
-        {!filtered.length && <Empty description="Sin resultados" />}
+        {!filtered.length &&
+          (hasAnySold && hasActiveFilters ? (
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              Sin resultados para los filtros aplicados.
+            </Typography.Paragraph>
+          ) : hasAnySold ? (
+            <Empty description="Sin resultados" />
+          ) : (
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              Aún no hay números vendidos en {rifaNombre || 'esta rifa'}.
+            </Typography.Paragraph>
+          ))}
 
-        <Collapse
-          accordion={false}
-          items={filtered.map((s) => ({
-            key: s.dni,
-            label: `${s.apellido}, ${s.nombre} · DNI ${s.dni} (${s.numeros.length})`,
-            children: (
-              <Space direction="vertical" style={{ width: '100%' }}>
+        {filtered.map((s) => (
+          <section key={s.dni} className="admin-user-group">
+            <header>
+              {s.apellido || s.nombre
+                ? `${s.apellido}, ${s.nombre} · DNI ${s.dni}`
+                : `DNI ${s.dni}`}
+            </header>
+            <div className="admin-num-chips">
               {s.numeros.map((n) => (
                 <div
                   key={n.numero}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 8,
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
+                  className={`admin-num-chip${n.estado === 'pagado' ? ' admin-num-chip-paid' : ''}`}
                 >
-                  <Space wrap>
-                    <Tag>#{n.numero}</Tag>
-                    <Tag color={n.estado === 'pagado' ? 'red' : 'gold'}>
+                  <div className="admin-chip-head">
+                    <span>#{n.numero}</span>
+                    <span style={{ fontWeight: 500, fontSize: 12 }}>
                       {n.estado === 'pagado' ? 'Pagado' : 'Reservado'}
-                    </Tag>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      Reserva {formatWhen(n.reservadoAt)}
-                      {n.pagadoAt ? ` · Pago ${formatWhen(n.pagadoAt)}` : ''}
-                    </Typography.Text>
-                  </Space>
-                  <Space wrap>
+                    </span>
+                  </div>
+                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                    {n.reservadoAt ? `Reserva: ${formatWhen(n.reservadoAt)}` : ''}
+                    {n.pagadoAt ? (
+                      <>
+                        <br />
+                        Pago: {formatWhen(n.pagadoAt)}
+                      </>
+                    ) : null}
+                  </Typography.Text>
+                  <div className="admin-chip-actions">
                     {n.estado === 'reservado' && rifaId && (
                       <>
                         <Button
@@ -313,7 +334,7 @@ export function AdminVendidosPage() {
                             try {
                               await marcarPagado(rifaId, n.numero);
                               setSocios((prev) => patchMarcarPagado(prev, s.dni, n.numero));
-                              message.success('Marcado como pagado');
+                              message.success(`Número ${n.numero} marcado como pagado`);
                             } catch {
                               message.error('No se pudo marcar');
                             } finally {
@@ -321,11 +342,10 @@ export function AdminVendidosPage() {
                             }
                           }}
                         >
-                          Marcar pagado
+                          Marcar como pagado
                         </Button>
                         <Button
                           size="small"
-                          danger
                           loading={busyKey === `${s.dni}-${n.numero}-cancel`}
                           onClick={() =>
                             Modal.confirm({
@@ -347,7 +367,7 @@ export function AdminVendidosPage() {
                             })
                           }
                         >
-                          Cancelar
+                          Cancelar Reserva
                         </Button>
                       </>
                     )}
@@ -355,30 +375,35 @@ export function AdminVendidosPage() {
                       <Button
                         size="small"
                         loading={busyKey === `${s.dni}-${n.numero}-undo`}
-                        onClick={async () => {
-                          const key = `${s.dni}-${n.numero}-undo`;
-                          setBusyKey(key);
-                          try {
-                            await deshacerPago(rifaId, n.numero);
-                            setSocios((prev) => patchDeshacerPago(prev, s.dni, n.numero));
-                            message.success('Pago deshecho');
-                          } catch {
-                            message.error('No se pudo deshacer');
-                          } finally {
-                            setBusyKey(null);
-                          }
-                        }}
+                        onClick={() =>
+                          Modal.confirm({
+                            title: 'Deshacer pago',
+                            content: `¿Volver el número ${n.numero} a reservado?`,
+                            onOk: async () => {
+                              const key = `${s.dni}-${n.numero}-undo`;
+                              setBusyKey(key);
+                              try {
+                                await deshacerPago(rifaId, n.numero);
+                                setSocios((prev) => patchDeshacerPago(prev, s.dni, n.numero));
+                                message.success('Pago deshecho');
+                              } catch {
+                                message.error('No se pudo deshacer');
+                              } finally {
+                                setBusyKey(null);
+                              }
+                            },
+                          })
+                        }
                       >
                         Deshacer pago
                       </Button>
                     )}
-                  </Space>
+                  </div>
                 </div>
               ))}
-              </Space>
-            ),
-          }))}
-        />
+            </div>
+          </section>
+        ))}
       </Space>
 
       <Modal
@@ -423,6 +448,6 @@ export function AdminVendidosPage() {
           </Button>
         </Form>
       </Modal>
-    </Card>
+    </>
   );
 }

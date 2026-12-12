@@ -58,7 +58,7 @@ adminRoutes.get('/rifas', async (c) => {
   const env = requireEnv(c.env);
   const query = sql(env.DATABASE_URL);
   const rows = await query`
-    SELECT id, nombre, fecha_sorteo, activa, venta_cerrada, cantidad_numeros
+    SELECT id, nombre, fecha_sorteo, activa, venta_cerrada, cantidad_numeros, numeros_por_fila
     FROM rifa
     ORDER BY activa DESC, fecha_sorteo DESC, nombre ASC
   `;
@@ -71,6 +71,7 @@ adminRoutes.get('/rifas', async (c) => {
         activa: boolean;
         venta_cerrada: boolean;
         cantidad_numeros: number;
+        numeros_por_fila: number;
       };
       return {
         id: row.id,
@@ -79,6 +80,7 @@ adminRoutes.get('/rifas', async (c) => {
         activa: row.activa,
         ventaCerrada: row.venta_cerrada,
         cantidadNumeros: row.cantidad_numeros,
+        numerosPorFila: row.numeros_por_fila,
       };
     }),
   });
@@ -261,7 +263,7 @@ adminRoutes.post('/rifas/:id/registro-manual', async (c) => {
   return c.json({ ok: true });
 });
 
-adminRoutes.get('/usuarios', requireSuperAdmin, async (c) => {
+adminRoutes.get('/usuarios', async (c) => {
   const env = requireEnv(c.env);
   const query = sql(env.DATABASE_URL);
   const rows = await query`SELECT email, created_at FROM administrador ORDER BY email ASC`;
