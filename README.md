@@ -28,11 +28,12 @@ cp .env.example .env
 npm install
 npm run db:migrate
 
-# 3) API Worker
-npm run dev:api    # http://127.0.0.1:8787
+# 3) API + front en paralelo
+npm run dev        # API http://127.0.0.1:8787 · Web http://127.0.0.1:5173
 
-# 4) Web (proxy /api → Worker)
-npm run dev:web    # http://127.0.0.1:5173
+# (opcional) por separado:
+# npm run dev:api
+# npm run dev:web
 ```
 
 ## Deploy (CI/CD gratuito)
