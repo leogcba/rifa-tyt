@@ -1,12 +1,13 @@
 import type { Context } from 'hono';
 import type { Env } from '../env';
+import { requestPublicOrigin } from './request-public-origin';
 
-/** Front (Pages) y API (Worker) en distinto origen → cookies SameSite=Lax no viajan en fetch. */
+/** Front y API en distintos orígenes → la cookie de sesión no viaja en fetch cross-site. */
 export function isCrossSiteWebAndApi(c: Context, env: Env): boolean {
   const web = env.PUBLIC_WEB_URL?.trim();
   if (!web) return false;
   try {
-    return new URL(c.req.url).origin !== new URL(web).origin;
+    return requestPublicOrigin(c, env) !== new URL(web).origin;
   } catch {
     return false;
   }

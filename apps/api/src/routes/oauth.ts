@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono';
 import { requireEnv, type Env } from '../env';
 import { randomUrlSafe, pkceChallenge } from '../lib/pkce';
+import { requestPublicOrigin } from '../lib/request-public-origin';
 import { callbackUrl, providerConfig, webBaseUrl } from '../oauth/config';
 import { googleAuthorizeUrl, googleExchangeCode, googleUserInfo } from '../oauth/google';
 import {
@@ -99,7 +100,8 @@ async function handleOAuthCallback(c: Context<{ Bindings: Env }>, provider: OAut
     return redirectWithOAuth(webBaseUrl(env), '/', { oauth: 'error', reason: 'invalid_state' });
   }
 
-  const redirectUri = callbackUrl(env, c.req.url, provider);
+  const publicOrigin = requestPublicOrigin(c, env);
+  const redirectUri = callbackUrl(publicOrigin, provider);
 
   try {
     let sub = '';
@@ -196,7 +198,8 @@ export function registerOAuthRoutes(authRoutes: AuthApp) {
 
       await setOAuthPending(c, { state, codeVerifier, returnTo, context, provider }, env);
 
-      const redirectUri = callbackUrl(env, c.req.url, provider);
+      const publicOrigin = requestPublicOrigin(c, env);
+  const redirectUri = callbackUrl(publicOrigin, provider);
       let url: string;
       if (provider === 'google') {
         url = googleAuthorizeUrl({ config, redirectUri, state, codeChallenge });

@@ -16,13 +16,16 @@ Flujo **authorization code + PKCE** (Google/Microsoft) en el Worker (`apps/api`)
 |---------|--------------------------------------|
 | Local API | `http://127.0.0.1:8787/api/auth/{google\|microsoft}/callback` |
 | Local Apple | `http://127.0.0.1:8787/api/auth/apple/callback` (POST) |
-| Producción | `https://<tu-worker>.workers.dev/api/auth/.../callback` |
+| Producción (recomendado) | `https://rifa-tyt.pages.dev/api/auth/{google\|microsoft}/callback` |
+| Producción Apple | `https://rifa-tyt.pages.dev/api/auth/apple/callback` (POST) |
 
-`OAUTH_REDIRECT_BASE_URL` debe coincidir con el origen de esas URLs (sin path).
+El front llama a `/api` en el **mismo origen** (proxy en Pages → Worker). Registrar las URLs de **Pages**, no `workers.dev`.
 
-### Cookies entre Pages y Workers
+`OAUTH_REDIRECT_BASE_URL` y `PUBLIC_WEB_URL` deben ser la URL del sitio (sin path).
 
-Si el front y la API están en **distinto origen**, la sesión usa `SameSite=None; Secure`. `PUBLIC_WEB_URL` debe ser la URL exacta del sitio.
+### Cookies
+
+Si el JS del front apunta a `workers.dev` (`VITE_API_URL`), la cookie queda en otro origen y muchos navegadores **no la envían** → loop de login. En CI dejar `VITE_API_URL` vacío.
 
 ## Variables de entorno
 

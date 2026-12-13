@@ -65,8 +65,8 @@ jobs:
 
       - name: Build frontend
         env:
-          # Vite inyecta esto en el bundle (opción A: API en workers.dev, front en pages.dev)
-          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://rifa-tyt-api.leog-cba.workers.dev' }}
+          # Vacío = /api en el mismo origen (Pages Functions → Worker). No usar workers.dev en el bundle.
+          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
         run: npm run build -w @rifa-tyt/web
 
       - name: Verify build output

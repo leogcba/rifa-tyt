@@ -1,6 +1,7 @@
-# Solo referencia de cuenta para `wrangler pages deploy` (direct upload).
-# El Worker de la API usa apps/api/wrangler.toml
 name = "rifa-tyt"
+pages_build_output_dir = "dist"
 compatibility_date = "2024-11-01"
 
-pages_build_output_dir = "dist"
+# Destino del proxy /api (Worker). Mismo valor que el worker deployado.
+[vars]
+API_PROXY_TARGET = "https://rifa-tyt-api.leog-cba.workers.dev"

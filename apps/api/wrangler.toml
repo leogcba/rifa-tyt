@@ -13,3 +13,5 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 PUBLIC_WEB_URL = "https://rifa-tyt.pages.dev"
+# Callback OAuth y cookies same-site con el front (Pages proxy /api → Worker).
+OAUTH_REDIRECT_BASE_URL = "https://rifa-tyt.pages.dev"

@@ -6,15 +6,8 @@ export type OAuthProviderConfig = {
   clientSecret: string;
 };
 
-export function oauthRedirectBase(env: Env, requestUrl: string): string {
-  const explicit = env.OAUTH_REDIRECT_BASE_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, '');
-  const url = new URL(requestUrl);
-  return `${url.protocol}//${url.host}`;
-}
-
-export function callbackUrl(env: Env, requestUrl: string, provider: OAuthProvider): string {
-  return `${oauthRedirectBase(env, requestUrl)}/api/auth/${provider}/callback`;
+export function callbackUrl(publicOrigin: string, provider: OAuthProvider): string {
+  return `${publicOrigin.replace(/\/$/, '')}/api/auth/${provider}/callback`;
 }
 
 export function webBaseUrl(env: Env): string {

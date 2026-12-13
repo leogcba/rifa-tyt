@@ -79,19 +79,17 @@ El workflow **no** redefine secretos en cada deploy; Wrangler conserva los ya co
 
 | Nombre | Tipo | Uso |
 |--------|------|-----|
-| `VITE_API_URL` | Variable | Opcional; URL del Worker (default en workflow: `https://rifa-tyt-api.leog-cba.workers.dev`) |
+| `VITE_API_URL` | Variable | **Dejar vacío** (default). El front usa `/api` vía Pages Functions → Worker. |
 
 > **Importante:** `DATABASE_URL` en GitHub solo lo usa el job de migraciones. El Worker sigue usando el secret `DATABASE_URL` configurado en Cloudflare para runtime.
 
-### Front (Pages) + API (Worker) — opción A
+### Front (Pages) + API (Worker)
 
-El build del front se hace en **GitHub Actions**, no en el panel de Pages. Por eso `VITE_API_URL` se define en el job **Build frontend** (variable de repo o default en `deploy.yml`). Esa URL queda **embebida** en el JS estático.
+- **Web:** `https://rifa-tyt.pages.dev`
+- **API pública:** misma URL, ruta `/api/*` (`apps/web/functions/api` hace proxy al Worker).
+- **Worker directo:** `https://rifa-tyt-api.leog-cba.workers.dev` (solo runtime; OAuth callbacks registrados en el proveedor deben usar **Pages**).
 
-- **API:** `https://rifa-tyt-api.leog-cba.workers.dev`
-- **Web:** `https://rifa-tyt.pages.dev` → llama a la API vía `VITE_API_URL`
-- **CORS:** el Worker permite `*.rifa-tyt.pages.dev`, localhost y `PUBLIC_WEB_URL` en `apps/api/wrangler.toml`
-
-Tras cambiar `VITE_API_URL`, hace falta un **nuevo deploy** (push a `main`).
+No definir `VITE_API_URL` en el build salvo casos excepcionales (rompe cookies de sesión cross-site).
 
 ---
 
