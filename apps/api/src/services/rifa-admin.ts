@@ -1,3 +1,4 @@
+import { parseFlierDataUrl, readFlierDataUrl } from '../lib/flier';
 import type { SqlTag } from '../sql';
 
 export type RifaDetail = {
@@ -15,13 +16,22 @@ export type RifaDetail = {
   ganadoresNoReparticipan: boolean;
   premios: string[];
   maxNumeroVendido: number;
+  flierUrl: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export async function fetchRifaDetail(query: SqlTag, rifaId: string): Promise<RifaDetail | null> {
   const rows = await query`
     SELECT id, nombre, fecha_sorteo, precio, cantidad_numeros, numeros_por_fila, activa,
            permitir_repetir_tirada, eliminar_numero_anterior_sorteo, venta_cerrada,
-           sorteo_desactivado, ganadores_no_reparticipan
+           sorteo_desactivado, ganadores_no_reparticipan,
+           flier_url, flier_base64, flier_mime,
+           mostrar_flier, mostrar_premios, mostrar_precio,
+           mostrar_titulo, mostrar_fecha_sorteo
     FROM rifa WHERE id = ${rifaId}::uuid
   `;
   if (!rows.length) return null;
@@ -52,6 +62,12 @@ export async function fetchRifaDetail(query: SqlTag, rifaId: string): Promise<Ri
     ganadoresNoReparticipan: Boolean(r.ganadores_no_reparticipan),
     premios: premioRows.map((p) => String((p as { descripcion: string }).descripcion)),
     maxNumeroVendido,
+    flierUrl: readFlierDataUrl(r as { flier_base64?: string; flier_mime?: string; flier_url?: string }),
+    mostrarFlier: Boolean(r.mostrar_flier),
+    mostrarPremios: r.mostrar_premios !== false,
+    mostrarPrecio: r.mostrar_precio !== false,
+    mostrarTitulo: r.mostrar_titulo !== false,
+    mostrarFechaSorteo: r.mostrar_fecha_sorteo !== false,
   };
 }
 
@@ -101,6 +117,12 @@ export type RifaUpdateInput = {
   sorteoDesactivado: boolean;
   ganadoresNoReparticipan: boolean;
   premios: string[];
+  flierUrl?: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export async function updateRifa(
@@ -121,6 +143,29 @@ export async function updateRifa(
   const premios = input.premios.map((p) => p.trim()).filter(Boolean);
   if (!premios.length) return { ok: false, error: 'premios_required' };
 
+  let flierBase64: string | null = null;
+  let flierMime: string | null = null;
+  if (input.flierUrl !== undefined) {
+    if (input.flierUrl == null || input.flierUrl === '') {
+      flierBase64 = null;
+      flierMime = null;
+    } else {
+      const parsed = parseFlierDataUrl(input.flierUrl);
+      if (parsed === 'invalid' || parsed === null) {
+        return { ok: false, error: 'flier_invalid' };
+      }
+      flierBase64 = parsed.base64;
+      flierMime = parsed.mime;
+    }
+  } else if (detail.flierUrl) {
+    const parsed = parseFlierDataUrl(detail.flierUrl);
+    if (parsed && parsed !== 'invalid') {
+      flierBase64 = parsed.base64;
+      flierMime = parsed.mime;
+    }
+  }
+  const mostrarFlier = Boolean(input.mostrarFlier) && !!flierBase64;
+
   await query`
     UPDATE rifa SET
       nombre = ${input.nombre.trim() || 'Sin nombre'},
@@ -133,6 +178,14 @@ export async function updateRifa(
       venta_cerrada = ${input.ventaCerrada},
       sorteo_desactivado = ${input.sorteoDesactivado},
       ganadores_no_reparticipan = ${input.ganadoresNoReparticipan},
+      flier_url = NULL,
+      flier_base64 = ${flierBase64},
+      flier_mime = ${flierMime},
+      mostrar_flier = ${mostrarFlier},
+      mostrar_premios = ${input.mostrarPremios},
+      mostrar_precio = ${input.mostrarPrecio},
+      mostrar_titulo = ${input.mostrarTitulo},
+      mostrar_fecha_sorteo = ${input.mostrarFechaSorteo},
       updated_at = now()
     WHERE id = ${rifaId}::uuid
   `;

@@ -1,25 +1,30 @@
+import { DeleteOutlined, MinusCircleOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import {
   Button,
   Checkbox,
+  Flex,
   Form,
   Input,
   InputNumber,
   Modal,
   Skeleton,
+  Space,
   Typography,
+  Upload,
   message,
 } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchAdminRifa, fetchAdminRifaNumeros, updateAdminRifa } from '../../api/client';
 import type { EstadoNumero, RifaDetail } from '../../api/types';
 import { NumberGrid } from '../../components/NumberGrid';
 import { formatSorteoDate, parseSorteoDateInput, sorteoDateFormRules } from '../../lib/formatDate';
+import { readImageAsDataUrl } from '../../lib/readImageFile';
 
 type FormValues = {
   nombre: string;
   fechaSorteo: string;
-  premiosText: string;
+  premios: string[];
   precio: string;
   cantidadNumeros: number;
   numerosPorFila: number;
@@ -28,7 +33,27 @@ type FormValues = {
   ventaCerrada: boolean;
   sorteoDesactivado: boolean;
   ganadoresNoReparticipan: boolean;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
+
+function SectionHeader({
+  title,
+  checkbox,
+}: {
+  title: string;
+  checkbox?: ReactNode;
+}) {
+  return (
+    <Flex justify="space-between" align="center" gap={12} style={{ marginBottom: 8 }}>
+      <Typography.Text strong>{title}</Typography.Text>
+      {checkbox}
+    </Flex>
+  );
+}
 
 export function AdminRifaEditPage() {
   const { rifaId } = useParams<{ rifaId: string }>();
@@ -41,6 +66,7 @@ export function AdminRifaEditPage() {
   const [previewNumeros, setPreviewNumeros] = useState<{ numero: number; estado: EstadoNumero }[]>(
     []
   );
+  const [flierUrl, setFlierUrl] = useState<string | null>(null);
 
   const permitirRepetir = Form.useWatch('permitirRepetirTirada', form) ?? false;
 
@@ -49,10 +75,11 @@ export function AdminRifaEditPage() {
     fetchAdminRifa(rifaId)
       .then(({ rifa: r }) => {
         setRifa(r);
+        setFlierUrl(r.flierUrl);
         form.setFieldsValue({
           nombre: r.nombre,
           fechaSorteo: formatSorteoDate(r.fechaSorteo),
-          premiosText: r.premios.join('\n'),
+          premios: r.premios.length ? r.premios : [''],
           precio: r.precio,
           cantidadNumeros: r.cantidadNumeros,
           numerosPorFila: r.numerosPorFila,
@@ -61,6 +88,11 @@ export function AdminRifaEditPage() {
           ventaCerrada: r.ventaCerrada,
           sorteoDesactivado: r.sorteoDesactivado,
           ganadoresNoReparticipan: r.ganadoresNoReparticipan,
+          mostrarFlier: r.mostrarFlier,
+          mostrarPremios: r.mostrarPremios,
+          mostrarPrecio: r.mostrarPrecio,
+          mostrarTitulo: r.mostrarTitulo,
+          mostrarFechaSorteo: r.mostrarFechaSorteo,
         });
       })
       .finally(() => setLoading(false));
@@ -94,10 +126,7 @@ export function AdminRifaEditPage() {
   const onSave = async () => {
     if (!rifaId || !rifa) return;
     const v = await form.validateFields();
-    const premios = String(v.premiosText)
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const premios = (v.premios ?? []).map((p) => String(p).trim()).filter(Boolean);
     if (!premios.length) {
       message.error('Agregá al menos un premio.');
       return;
@@ -127,6 +156,12 @@ export function AdminRifaEditPage() {
         sorteoDesactivado: rifa.activa ? v.sorteoDesactivado : rifa.sorteoDesactivado,
         ganadoresNoReparticipan: v.ganadoresNoReparticipan,
         premios,
+        flierUrl,
+        mostrarFlier: flierUrl ? v.mostrarFlier : false,
+        mostrarPremios: v.mostrarPremios,
+        mostrarPrecio: v.mostrarPrecio,
+        mostrarTitulo: v.mostrarTitulo,
+        mostrarFechaSorteo: v.mostrarFechaSorteo,
       });
       message.success('Rifa guardada');
       nav('/admin/rifas');
@@ -152,23 +187,156 @@ export function AdminRifaEditPage() {
         </Typography.Paragraph>
       )}
       <Form form={form} layout="vertical" disabled={!rifa}>
-        <Form.Item name="nombre" label="Nombre" rules={[{ required: true }]}>
-          <Input />
+        <SectionHeader
+          title="Nombre"
+          checkbox={
+            <Form.Item name="mostrarTitulo" valuePropName="checked" noStyle>
+              <Checkbox>Mostrar título</Checkbox>
+            </Form.Item>
+          }
+        />
+        <Form.Item name="nombre" rules={[{ required: true }]} style={{ marginBottom: 16 }}>
+          <Input placeholder="Nombre de la rifa" />
         </Form.Item>
+        <SectionHeader
+          title="Fecha de la rifa"
+          checkbox={
+            <Form.Item name="mostrarFechaSorteo" valuePropName="checked" noStyle>
+              <Checkbox>Mostrar fecha del sorteo</Checkbox>
+            </Form.Item>
+          }
+        />
         <Form.Item
           name="fechaSorteo"
-          label="Fecha de la rifa"
           rules={sorteoDateFormRules()}
           extra="Solo informativo · formato dd/mm/aaaa"
+          style={{ marginBottom: 16 }}
         >
           <Input placeholder="dd/mm/aaaa" inputMode="numeric" autoComplete="off" />
         </Form.Item>
-        <Form.Item name="premiosText" label="Premios (uno por línea)" rules={[{ required: true }]}>
-          <Input.TextArea rows={4} />
-        </Form.Item>
-        <Form.Item name="precio" label="Precio">
-          <Input.TextArea rows={3} placeholder="Ej: valor por número, promociones…" />
-        </Form.Item>
+
+        <SectionHeader
+          title="Flier"
+          checkbox={
+            flierUrl ? (
+              <Form.Item name="mostrarFlier" valuePropName="checked" noStyle>
+                <Checkbox>Mostrar flier</Checkbox>
+              </Form.Item>
+            ) : undefined
+          }
+        />
+        <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }} size="middle">
+          {flierUrl && (
+            <img
+              src={flierUrl}
+              alt="Vista previa del flier"
+              style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 8 }}
+            />
+          )}
+          <Space wrap>
+            <Upload
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              showUploadList={false}
+              beforeUpload={(file) => {
+                void readImageAsDataUrl(file)
+                  .then((data) => {
+                    setFlierUrl(data);
+                    form.setFieldValue('mostrarFlier', true);
+                    message.success('Imagen cargada');
+                  })
+                  .catch((e: Error) => {
+                    if (e.message === 'tamano') {
+                      message.error('La imagen es demasiado grande (máx. ~2,5 MB)');
+                    } else if (e.message === 'formato') {
+                      message.error('Formato no permitido (JPG, PNG, WebP o GIF)');
+                    } else {
+                      message.error('No se pudo leer la imagen');
+                    }
+                  });
+                return false;
+              }}
+            >
+              <Button icon={<UploadOutlined />}>{flierUrl ? 'Reemplazar imagen' : 'Subir imagen'}</Button>
+            </Upload>
+            {flierUrl && (
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  setFlierUrl(null);
+                  form.setFieldValue('mostrarFlier', false);
+                }}
+              >
+                Quitar
+              </Button>
+            )}
+          </Space>
+        </Space>
+
+        <SectionHeader
+          title="Premios"
+          checkbox={
+            <Form.Item name="mostrarPremios" valuePropName="checked" noStyle>
+              <Checkbox>Mostrar premios</Checkbox>
+            </Form.Item>
+          }
+        />
+        <Form.List
+          name="premios"
+          rules={[
+            {
+              validator: async (_, values) => {
+                const list = (values as string[] | undefined) ?? [];
+                if (!list.map((p) => String(p).trim()).filter(Boolean).length) {
+                  throw new Error('Al menos un premio');
+                }
+              },
+            },
+          ]}
+        >
+          {(fields, { add, remove }, { errors }) => (
+            <>
+              {fields.map((field) => (
+                <Flex key={field.key} gap={8} align="baseline" style={{ marginBottom: 8 }}>
+                  <Form.Item
+                    {...field}
+                    style={{ flex: 1, marginBottom: 0 }}
+                    rules={[{ required: true, message: 'Descripción del premio' }]}
+                  >
+                    <Input placeholder="Descripción del premio" />
+                  </Form.Item>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<MinusCircleOutlined />}
+                    aria-label="Eliminar premio"
+                    disabled={fields.length <= 1}
+                    onClick={() => remove(field.name)}
+                  />
+                </Flex>
+              ))}
+              <Button type="dashed" onClick={() => add('')} block icon={<PlusOutlined />}>
+                Agregar premio
+              </Button>
+              <Form.ErrorList errors={errors} />
+            </>
+          )}
+        </Form.List>
+
+        <div style={{ marginTop: 16 }}>
+          <SectionHeader
+            title="Precio"
+            checkbox={
+              <Form.Item name="mostrarPrecio" valuePropName="checked" noStyle>
+                <Checkbox>Mostrar precio</Checkbox>
+              </Form.Item>
+            }
+          />
+          <Form.Item name="precio" style={{ marginBottom: 0 }}>
+            <Input.TextArea rows={3} placeholder="Ej: valor por número, promociones…" />
+          </Form.Item>
+        </div>
+
         <Form.Item
           name="cantidadNumeros"
           label="Cantidad de números"
@@ -178,6 +346,7 @@ export function AdminRifaEditPage() {
               ? `Mínimo permitido: ${rifa.maxNumeroVendido} (máximo número vendido/reservado)`
               : undefined
           }
+          style={{ marginTop: 16 }}
         >
           <InputNumber min={1} style={{ width: '100%' }} />
         </Form.Item>

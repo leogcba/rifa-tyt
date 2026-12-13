@@ -1,5 +1,6 @@
+import { UserSwitchOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Descriptions, Drawer, Flex, List, Space, Tag, Typography, message } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ApiError,
   completeDni,
@@ -14,6 +15,11 @@ import {
 import { consumeOAuthReturn } from '../lib/oauthReturn';
 import { isValidDni } from '../lib/dni';
 import { formatSorteoDate } from '../lib/formatDate';
+import {
+  clearPendingReserveNum,
+  getPendingReserveNum,
+  setPendingReserveNum,
+} from '../lib/pendingReserve';
 import {
   patchAfterLogout,
   patchAfterReserve,
@@ -67,11 +73,19 @@ export function PublicHomePage() {
     const ret = consumeOAuthReturn();
     if (ret?.ok) {
       void refreshHome().then(() => {
+        const pending = getPendingReserveNum();
         if (ret.needsDni) {
           setLoginOpen(true);
           setNeedsDni(true);
+          setLoginContext('reserve');
+          if (pending != null) setPendingNum(pending);
         } else {
           message.success('Sesión iniciada');
+          if (pending != null) {
+            openReserveSheet(pending);
+            clearPendingReserveNum();
+            setPendingNum(null);
+          }
         }
       });
     } else if (ret?.error) {
@@ -85,9 +99,29 @@ export function PublicHomePage() {
   const session = data?.session ?? null;
   const raffle = data?.raffle;
 
+  const numerosConPremio = useMemo(() => {
+    const set = new Set<number>();
+    for (const p of raffle?.premios ?? []) {
+      if (p.ganador?.numero != null) set.add(p.ganador.numero);
+    }
+    return set;
+  }, [raffle?.premios]);
+
+  const openReserveSheet = (num: number) => {
+    setSheet({
+      num,
+      title: `Número ${num}`,
+      body: 'Este número está disponible para reservar.',
+      canReserve: true,
+    });
+  };
+
   const openLogin = (ctx: 'reserve' | 'switch', num?: number) => {
     setLoginContext(ctx);
-    setPendingNum(num ?? null);
+    const n = num ?? null;
+    setPendingNum(n);
+    if (ctx === 'reserve' && n != null) setPendingReserveNum(n);
+    else if (ctx === 'switch') clearPendingReserveNum();
     setNeedsDni(false);
     setPendingProvider(null);
     setLoginOpen(true);
@@ -99,7 +133,24 @@ export function PublicHomePage() {
     message.success(`Número ${num} reservado`);
   };
 
+  const openGanadorSheet = (numero: number): boolean => {
+    if (!raffle) return false;
+    const wins = raffle.premios.filter((p) => p.ganador?.numero === numero);
+    if (!wins.length) return false;
+    const g = wins[0].ganador!;
+    const premioLines = wins.map((p) => `• ${p.descripcion}`).join('\n');
+    setSheet({
+      num: numero,
+      title: `Número ${numero} — Ganador`,
+      body: `${wins.length > 1 ? 'Premios' : 'Premio'}:\n${premioLines}\n\nGanador: ${g.apellido}, ${g.nombre}`,
+      canReserve: false,
+    });
+    return true;
+  };
+
   const handleCell = async (numero: number, estado: EstadoNumero) => {
+    if (openGanadorSheet(numero)) return;
+
     if (estado === 'libre' && raffle && !raffle.ventaCerrada) {
       try {
         const det = await fetchNumeroDetalle(numero);
@@ -155,6 +206,8 @@ export function PublicHomePage() {
     setReserving(true);
     try {
       setSheet(null);
+      clearPendingReserveNum();
+      setPendingNum(null);
       await applyReserve(num, session);
     } catch (e) {
       if (e instanceof ApiError) message.error(e.code);
@@ -167,21 +220,22 @@ export function PublicHomePage() {
   const afterSession = async (s: PublicSession, num: number | null) => {
     setLoginOpen(false);
     setNeedsDni(false);
+    const reserveNum = num ?? getPendingReserveNum();
     setPendingNum(null);
     if (!data) {
       await refreshHome();
     }
     setData((prev) => (prev ? patchSession(prev, s) : prev));
-    if (num != null && s.dni) {
-      try {
-        await applyReserve(num, s);
-      } catch (e) {
-        if (e instanceof ApiError) message.error(e.code);
-      }
+    if (reserveNum != null && s.dni) {
+      openReserveSheet(reserveNum);
+      clearPendingReserveNum();
     }
   };
 
   const onOAuth = (provider: OAuthProvider) => {
+    if (loginContext === 'reserve' && pendingNum != null) {
+      setPendingReserveNum(pendingNum);
+    }
     startOAuthLogin(provider, { context: loginContext, returnTo: '/' });
   };
 
@@ -244,57 +298,104 @@ export function PublicHomePage() {
     <>
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         <div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            {raffle.nombre}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Sorteo: {formatSorteoDate(raffle.fechaSorteo)} · {raffle.cantidadNumeros} números
-            {raffle.ventaCerrada ? ' · Venta cerrada' : ''}
-          </Typography.Text>
+          {raffle.mostrarTitulo && (
+            <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
+              {raffle.nombre}
+            </Typography.Title>
+          )}
+          {(raffle.mostrarFechaSorteo || raffle.ventaCerrada) && (
+            <Typography.Text type="secondary">
+              {raffle.mostrarFechaSorteo && <>Sorteo: {formatSorteoDate(raffle.fechaSorteo)}</>}
+              {raffle.mostrarFechaSorteo && raffle.ventaCerrada && ' · '}
+              {raffle.ventaCerrada && 'Venta cerrada'}
+            </Typography.Text>
+          )}
         </div>
 
-        {session?.dni && (
-          <Card size="small" title="Tu usuario">
-            <Descriptions size="small" column={1}>
-              <Descriptions.Item label="Socio">
-                {session.apellido}, {session.nombre}
-              </Descriptions.Item>
-              <Descriptions.Item label="DNI">{session.dni}</Descriptions.Item>
-            </Descriptions>
-            {data?.misNumeros && data.misNumeros.length > 0 && (
-              <Flex wrap gap={4} style={{ marginTop: 8 }}>
-                {data.misNumeros.map((n) => (
-                  <Tag key={n.numero} color={n.estado === 'pagado' ? 'red' : 'gold'}>
-                    #{n.numero} {n.estado === 'pagado' ? 'pagado' : 'reservado'}
-                  </Tag>
-                ))}
-              </Flex>
-            )}
-            <Button block style={{ marginTop: 12 }} onClick={() => void onChangeUser()}>
-              Cambiar usuario
-            </Button>
+        {raffle.mostrarFlier && raffle.flierUrl && (
+          <div className="pub-flier-wrap">
+            <img className="pub-flier" src={raffle.flierUrl} alt={`Flier ${raffle.nombre}`} />
+          </div>
+        )}
+
+        {session?.dni && (() => {
+          const misNumeros = data?.misNumeros ?? [];
+          const reservados = misNumeros.filter((n) => n.estado === 'reservado');
+          const pagados = misNumeros.filter((n) => n.estado === 'pagado');
+          const sinNumeros = reservados.length === 0 && pagados.length === 0;
+
+          const numPills = (nums: typeof misNumeros, color: 'gold' | 'red') => (
+            <Flex wrap gap={6}>
+              {nums.map((n) => (
+                <Tag key={n.numero} color={color}>
+                  #{n.numero}
+                </Tag>
+              ))}
+            </Flex>
+          );
+
+          return (
+            <Card
+              size="small"
+              title={socioLabel(session.apellido ?? '', session.nombre ?? '', session.dni)}
+              extra={
+                <Button
+                  size="small"
+                  type="default"
+                  icon={<UserSwitchOutlined />}
+                  onClick={() => void onChangeUser()}
+                >
+                  Cambiar usuario
+                </Button>
+              }
+            >
+              {sinNumeros ? (
+                <Typography.Text type="secondary">Aún no has reservado números</Typography.Text>
+              ) : (
+                <div className="pub-user-num-lists">
+                  {reservados.length > 0 && (
+                    <>
+                      <Typography.Text type="secondary" className="pub-user-num-label">
+                        Reservados
+                      </Typography.Text>
+                      {numPills(reservados, 'gold')}
+                    </>
+                  )}
+                  {pagados.length > 0 && (
+                    <>
+                      <Typography.Text type="secondary" className="pub-user-num-label">
+                        Pagados
+                      </Typography.Text>
+                      {numPills(pagados, 'red')}
+                    </>
+                  )}
+                </div>
+              )}
+            </Card>
+          );
+        })()}
+
+        {raffle.mostrarPremios && (
+          <Card title="Premios" size="small">
+            <List
+              size="small"
+              dataSource={raffle.premios}
+              renderItem={(p) => (
+                <List.Item style={{ display: 'block', paddingInline: 0 }}>
+                  <Typography.Text>{p.descripcion}</Typography.Text>
+                  {p.ganador && (
+                    <Typography.Paragraph type="secondary" style={{ marginBottom: 0, marginTop: 4 }}>
+                      Ganador: <strong>#{p.ganador.numero}</strong> · {p.ganador.apellido},{' '}
+                      {p.ganador.nombre}
+                    </Typography.Paragraph>
+                  )}
+                </List.Item>
+              )}
+            />
           </Card>
         )}
 
-        <Card title="Premios" size="small">
-          <List
-            size="small"
-            dataSource={raffle.premios}
-            renderItem={(p) => (
-              <List.Item style={{ display: 'block', paddingInline: 0 }}>
-                <Typography.Text>{p.descripcion}</Typography.Text>
-                {p.ganador && (
-                  <Typography.Paragraph type="secondary" style={{ marginBottom: 0, marginTop: 4 }}>
-                    Ganador: <strong>#{p.ganador.numero}</strong> · {p.ganador.apellido},{' '}
-                    {p.ganador.nombre}
-                  </Typography.Paragraph>
-                )}
-              </List.Item>
-            )}
-          />
-        </Card>
-
-        {precio ? (
+        {raffle.mostrarPrecio && precio ? (
           <Card title="Precio" size="small">
             <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-line' }} type="secondary">
               {precio}
@@ -320,6 +421,7 @@ export function PublicHomePage() {
             numeros={data?.numeros ?? []}
             cols={raffle.numerosPorFila}
             ventaCerrada={raffle.ventaCerrada}
+            numerosConPremio={numerosConPremio}
             onCellClick={handleCell}
           />
           <Typography.Paragraph type="secondary" style={{ textAlign: 'center', marginTop: 12, marginBottom: 0 }}>
@@ -338,7 +440,9 @@ export function PublicHomePage() {
         onClose={() => setSheet(null)}
         styles={{ body: { paddingBottom: 24 } }}
       >
-        <Typography.Paragraph style={{ marginBottom: sheet?.canReserve ? 16 : 0 }}>
+        <Typography.Paragraph
+          style={{ marginBottom: sheet?.canReserve ? 16 : 0, whiteSpace: 'pre-line' }}
+        >
           {sheet?.body}
         </Typography.Paragraph>
         {sheet?.canReserve && session?.dni && (
@@ -350,7 +454,12 @@ export function PublicHomePage() {
           </Descriptions>
         )}
         {sheet?.canReserve && !session?.dni && (
-          <Alert type="info" showIcon message="Al reservar vas a iniciar sesión con tu cuenta social." />
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="Al reservar vas a iniciar sesión con tu cuenta social."
+          />
         )}
         {sheet?.canReserve && (
           <Button
@@ -376,6 +485,7 @@ export function PublicHomePage() {
         onCancel={() => {
           setLoginOpen(false);
           setPendingNum(null);
+          clearPendingReserveNum();
         }}
         onProvider={onProvider}
         onOAuth={onOAuth}

@@ -1,17 +1,23 @@
 import { Button, Modal, Progress, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
-const ANIM_MS = 5000;
-
 type Props = {
   open: boolean;
   premio: string;
   pool: number[];
   winner: { numero: number; apellido: string; nombre: string };
+  durationSeconds?: number;
   onClose: () => void;
 };
 
-export function SorteoDrawModal({ open, premio, pool, winner, onClose }: Props) {
+export function SorteoDrawModal({
+  open,
+  premio,
+  pool,
+  winner,
+  durationSeconds = 3,
+  onClose,
+}: Props) {
   const [displayNum, setDisplayNum] = useState(winner.numero);
   const [phase, setPhase] = useState<'running' | 'done'>('running');
   const [percent, setPercent] = useState(0);
@@ -19,6 +25,7 @@ export function SorteoDrawModal({ open, premio, pool, winner, onClose }: Props) 
 
   useEffect(() => {
     if (!open) return;
+    const animMs = Math.max(1000, Math.round(durationSeconds) * 1000);
     setPhase('running');
     setPercent(0);
     started.current = Date.now();
@@ -28,7 +35,7 @@ export function SorteoDrawModal({ open, premio, pool, winner, onClose }: Props) 
       const pick = animNums[Math.floor(Math.random() * animNums.length)];
       setDisplayNum(pick);
       const elapsed = Date.now() - (started.current ?? Date.now());
-      setPercent(Math.min(100, (elapsed / ANIM_MS) * 100));
+      setPercent(Math.min(100, (elapsed / animMs) * 100));
     }, 80);
 
     const done = setTimeout(() => {
@@ -36,13 +43,13 @@ export function SorteoDrawModal({ open, premio, pool, winner, onClose }: Props) 
       setDisplayNum(winner.numero);
       setPercent(100);
       setPhase('done');
-    }, ANIM_MS);
+    }, animMs);
 
     return () => {
       clearInterval(tick);
       clearTimeout(done);
     };
-  }, [open, pool, winner.numero]);
+  }, [open, pool, winner.numero, durationSeconds]);
 
   return (
     <Modal

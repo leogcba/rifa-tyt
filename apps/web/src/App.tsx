@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout, Tag } from 'antd';
+import { useSiteConfig } from './context/SiteConfigContext';
 import { apiUrl } from './lib/env';
 import { PublicHomePage } from './pages/PublicHomePage';
 import { AdminGate } from './pages/admin/AdminGate';
@@ -11,12 +12,14 @@ import { AdminRifaEditPage } from './pages/admin/AdminRifaEditPage';
 import { AdminSorteoPage } from './pages/admin/AdminSorteoPage';
 import { AdminUsuariosPage } from './pages/admin/AdminUsuariosPage';
 import { AdminVendidosPage } from './pages/admin/AdminVendidosPage';
+import { AdminConfiguracionPage } from './pages/admin/AdminConfiguracionPage';
 
 const { Header, Content } = Layout;
 
 function AppContent() {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
+  const { titulo, iconoUrl } = useSiteConfig();
   const [apiStatus, setApiStatus] = useState<string>('…');
 
   useEffect(() => {
@@ -40,8 +43,27 @@ function AppContent() {
           borderBottom: '1px solid #f0f0f0',
         }}
       >
-        <Link to="/" style={{ color: 'inherit', fontWeight: 700, fontSize: 16 }}>
-          Rifa TyT
+        <Link
+          to="/"
+          style={{
+            color: 'inherit',
+            fontWeight: 700,
+            fontSize: 16,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          {iconoUrl && (
+            <img
+              src={iconoUrl}
+              alt=""
+              width={24}
+              height={24}
+              style={{ objectFit: 'contain', flexShrink: 0 }}
+            />
+          )}
+          {titulo}
         </Link>
         {isAdmin && (
           <Tag color={apiOk ? 'success' : 'warning'} style={{ margin: 0 }}>
@@ -49,7 +71,7 @@ function AppContent() {
           </Tag>
         )}
       </Header>
-      <Content style={{ padding: '24px 16px' }}>
+      <Content style={{ padding: isAdmin ? '24px 16px' : '12px 16px 24px' }}>
         <div style={{ maxWidth: isAdmin ? 920 : 480, margin: '0 auto' }}>
           <Routes>
             <Route path="/" element={<PublicHomePage />} />
@@ -61,6 +83,7 @@ function AppContent() {
                 <Route path="rifas/:rifaId/vendidos" element={<AdminVendidosPage />} />
                 <Route path="rifas/:rifaId/sorteo" element={<AdminSorteoPage />} />
                 <Route path="usuarios" element={<AdminUsuariosPage />} />
+                <Route path="configuracion" element={<AdminConfiguracionPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

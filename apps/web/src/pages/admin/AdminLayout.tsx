@@ -1,7 +1,7 @@
 import { MenuOutlined } from '@ant-design/icons';
 import { Button, Drawer, Layout, Menu, Spin, Typography } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { fetchAdminRifa } from '../../api/client';
 
 const { Header, Content } = Layout;
@@ -40,6 +40,7 @@ function useAdminSectionLabel(): { label: string; loading: boolean } {
   const label = useMemo(() => {
     if (loc.pathname === '/admin/rifas' || loc.pathname === '/admin') return 'Rifas';
     if (loc.pathname.startsWith('/admin/usuarios')) return 'Usuarios';
+    if (loc.pathname.startsWith('/admin/configuracion')) return 'Configuración';
     if (matchVendidos) {
       return rifaNombre ? `Números vendidos · ${rifaNombre}` : 'Números vendidos';
     }
@@ -62,6 +63,7 @@ export function AdminLayout() {
   const selectedMenuKey = useMemo(() => {
     if (loc.pathname === '/admin/rifas') return 'rifas';
     if (loc.pathname === '/admin/usuarios') return 'usuarios';
+    if (loc.pathname === '/admin/configuracion') return 'configuracion';
     return undefined;
   }, [loc.pathname]);
 
@@ -116,11 +118,16 @@ export function AdminLayout() {
                 nav('/admin/usuarios');
               },
             },
+            {
+              key: 'configuracion',
+              label: 'Configuración',
+              onClick: () => {
+                setOpen(false);
+                nav('/admin/configuracion');
+              },
+            },
           ]}
         />
-        <Link to="/" onClick={() => setOpen(false)} style={{ display: 'block', marginTop: 16 }}>
-          Ir al sitio público
-        </Link>
       </Drawer>
     </Layout>
   );

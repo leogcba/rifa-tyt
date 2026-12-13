@@ -23,6 +23,7 @@ import {
   registroManual,
 } from '../services/vendidos';
 import { executeDraw, fetchSorteoView } from '../services/sorteo';
+import { fetchSitioConfig, updateSitioConfig } from '../services/sitio-config';
 
 type Bindings = Env;
 
@@ -291,6 +292,33 @@ adminRoutes.post('/usuarios', requireSuperAdmin, async (c) => {
     ON CONFLICT (email) DO NOTHING
   `;
   return c.json({ ok: true });
+});
+
+adminRoutes.get('/configuracion', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const config = await fetchSitioConfig(query);
+  return c.json({ config });
+});
+
+adminRoutes.patch('/configuracion', async (c) => {
+  const env = requireEnv(c.env);
+  const body = await c.req.json<{
+    titulo?: string;
+    iconoUrl?: string | null;
+    sorteoDuracionSegundos?: number;
+  }>();
+  const titulo = String(body.titulo ?? '').trim();
+  if (!titulo) return c.json({ error: 'titulo_required' }, 400);
+  const query = sql(env.DATABASE_URL);
+  const result = await updateSitioConfig(query, {
+    titulo,
+    iconoUrl: body.iconoUrl,
+    sorteoDuracionSegundos: body.sorteoDuracionSegundos,
+  });
+  if (!result.ok) return c.json({ error: result.error }, 400);
+  const config = await fetchSitioConfig(query);
+  return c.json({ ok: true, config });
 });
 
 adminRoutes.delete('/usuarios/:email', requireSuperAdmin, async (c) => {

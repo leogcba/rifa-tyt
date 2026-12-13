@@ -1,7 +1,10 @@
 import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
   CloseOutlined,
   FilterOutlined,
   MoreOutlined,
+  RollbackOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -12,6 +15,8 @@ import {
   Modal,
   Skeleton,
   Space,
+  Popover,
+  Tag,
   Typography,
   message,
 } from 'antd';
@@ -44,6 +49,22 @@ import { matchesVendidosSearch } from '../../lib/textSearch';
 function formatWhen(iso: string | null) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function statusDatesContent(n: {
+  estado: string;
+  reservadoAt: string | null;
+  pagadoAt: string | null;
+}) {
+  const lines = [`Reserva: ${formatWhen(n.reservadoAt)}`];
+  if (n.estado === 'pagado' || n.pagadoAt) {
+    lines.push(`Pago: ${formatWhen(n.pagadoAt)}`);
+  }
+  return (
+    <span style={{ whiteSpace: 'pre-line' }}>
+      {lines.join('\n')}
+    </span>
+  );
 }
 
 export function AdminVendidosPage() {
@@ -300,106 +321,119 @@ export function AdminVendidosPage() {
                 ? `${s.apellido}, ${s.nombre} · DNI ${s.dni}`
                 : `DNI ${s.dni}`}
             </header>
-            <div className="admin-num-chips">
+            <div className="admin-vendidos-list">
               {s.numeros.map((n) => (
-                <div
-                  key={n.numero}
-                  className={`admin-num-chip${n.estado === 'pagado' ? ' admin-num-chip-paid' : ''}`}
-                >
-                  <div className="admin-chip-head">
-                    <span>#{n.numero}</span>
-                    <span style={{ fontWeight: 500, fontSize: 12 }}>
-                      {n.estado === 'pagado' ? 'Pagado' : 'Reservado'}
-                    </span>
-                  </div>
-                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
-                    {n.reservadoAt ? `Reserva: ${formatWhen(n.reservadoAt)}` : ''}
-                    {n.pagadoAt ? (
-                      <>
-                        <br />
-                        Pago: {formatWhen(n.pagadoAt)}
-                      </>
-                    ) : null}
-                  </Typography.Text>
-                  <div className="admin-chip-actions">
-                    {n.estado === 'reservado' && rifaId && (
-                      <>
-                        <Button
-                          size="small"
-                          type="primary"
-                          loading={busyKey === `${s.dni}-${n.numero}-pagado`}
-                          onClick={async () => {
-                            const key = `${s.dni}-${n.numero}-pagado`;
-                            setBusyKey(key);
-                            try {
-                              await marcarPagado(rifaId, n.numero);
-                              setSocios((prev) => patchMarcarPagado(prev, s.dni, n.numero));
-                              message.success(`Número ${n.numero} marcado como pagado`);
-                            } catch {
-                              message.error('No se pudo marcar');
-                            } finally {
-                              setBusyKey(null);
-                            }
-                          }}
+                  <div
+                    key={n.numero}
+                    className={`admin-vendido-row${n.estado === 'pagado' ? ' admin-vendido-row-paid' : ''}`}
+                  >
+                    <div className="admin-vendido-row-info">
+                      <span className="admin-vendido-num">#{n.numero}</span>
+                      <Popover
+                        content={statusDatesContent(n)}
+                        trigger={['hover', 'click']}
+                        placement="top"
+                        mouseEnterDelay={0.15}
+                      >
+                        <Tag
+                          color={n.estado === 'pagado' ? 'red' : 'blue'}
+                          style={{ cursor: 'pointer', marginInlineEnd: 0 }}
+                          tabIndex={0}
                         >
-                          Marcar como pagado
-                        </Button>
-                        <Button
-                          size="small"
-                          loading={busyKey === `${s.dni}-${n.numero}-cancel`}
-                          onClick={() =>
-                            Modal.confirm({
-                              title: 'Cancelar reserva',
-                              content: `¿Liberar el número ${n.numero}?`,
-                              onOk: async () => {
-                                const key = `${s.dni}-${n.numero}-cancel`;
+                          {n.estado === 'pagado' ? 'Pagado' : 'Reservado'}
+                        </Tag>
+                      </Popover>
+                    </div>
+                    {rifaId && (
+                      <div className="admin-vendido-row-actions">
+                        {n.estado === 'reservado' && (
+                          <>
+                            <Button
+                              size="small"
+                              type="primary"
+                              icon={<CheckCircleOutlined />}
+                              loading={busyKey === `${s.dni}-${n.numero}-pagado`}
+                              style={{
+                                background: '#52c41a',
+                                borderColor: '#52c41a',
+                              }}
+                              onClick={async () => {
+                                const key = `${s.dni}-${n.numero}-pagado`;
                                 setBusyKey(key);
                                 try {
-                                  await cancelarReserva(rifaId, n.numero);
-                                  setSocios((prev) => patchCancelarReserva(prev, s.dni, n.numero));
-                                  message.success('Reserva cancelada');
+                                  await marcarPagado(rifaId, n.numero);
+                                  setSocios((prev) => patchMarcarPagado(prev, s.dni, n.numero));
+                                  message.success(`Número ${n.numero} marcado como pagado`);
                                 } catch {
-                                  message.error('No se pudo cancelar');
+                                  message.error('No se pudo marcar');
                                 } finally {
                                   setBusyKey(null);
                                 }
-                              },
-                            })
-                          }
-                        >
-                          Cancelar Reserva
-                        </Button>
-                      </>
-                    )}
-                    {n.estado === 'pagado' && rifaId && (
-                      <Button
-                        size="small"
-                        loading={busyKey === `${s.dni}-${n.numero}-undo`}
-                        onClick={() =>
-                          Modal.confirm({
-                            title: 'Deshacer pago',
-                            content: `¿Volver el número ${n.numero} a reservado?`,
-                            onOk: async () => {
-                              const key = `${s.dni}-${n.numero}-undo`;
-                              setBusyKey(key);
-                              try {
-                                await deshacerPago(rifaId, n.numero);
-                                setSocios((prev) => patchDeshacerPago(prev, s.dni, n.numero));
-                                message.success('Pago deshecho');
-                              } catch {
-                                message.error('No se pudo deshacer');
-                              } finally {
-                                setBusyKey(null);
+                              }}
+                            >
+                              Marcar como pagado
+                            </Button>
+                            <Button
+                              size="small"
+                              icon={<CloseCircleOutlined />}
+                              loading={busyKey === `${s.dni}-${n.numero}-cancel`}
+                              onClick={() =>
+                                Modal.confirm({
+                                  title: 'Cancelar reserva',
+                                  content: `¿Liberar el número ${n.numero}?`,
+                                  onOk: async () => {
+                                    const key = `${s.dni}-${n.numero}-cancel`;
+                                    setBusyKey(key);
+                                    try {
+                                      await cancelarReserva(rifaId, n.numero);
+                                      setSocios((prev) =>
+                                        patchCancelarReserva(prev, s.dni, n.numero)
+                                      );
+                                      message.success('Reserva cancelada');
+                                    } catch {
+                                      message.error('No se pudo cancelar');
+                                    } finally {
+                                      setBusyKey(null);
+                                    }
+                                  },
+                                })
                               }
-                            },
-                          })
-                        }
-                      >
-                        Deshacer pago
-                      </Button>
+                            >
+                              Cancelar reserva
+                            </Button>
+                          </>
+                        )}
+                        {n.estado === 'pagado' && (
+                          <Button
+                            size="small"
+                            icon={<RollbackOutlined />}
+                            loading={busyKey === `${s.dni}-${n.numero}-undo`}
+                            onClick={() =>
+                              Modal.confirm({
+                                title: 'Deshacer pago',
+                                content: `¿Volver el número ${n.numero} a reservado?`,
+                                onOk: async () => {
+                                  const key = `${s.dni}-${n.numero}-undo`;
+                                  setBusyKey(key);
+                                  try {
+                                    await deshacerPago(rifaId, n.numero);
+                                    setSocios((prev) => patchDeshacerPago(prev, s.dni, n.numero));
+                                    message.success('Pago deshecho');
+                                  } catch {
+                                    message.error('No se pudo deshacer');
+                                  } finally {
+                                    setBusyKey(null);
+                                  }
+                                },
+                              })
+                            }
+                          >
+                            Deshacer pago
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </div>
-                </div>
               ))}
             </div>
           </section>

@@ -25,6 +25,12 @@ export type PublicRaffle = {
   numerosPorFila: number;
   ventaCerrada: boolean;
   premios: PublicPremio[];
+  flierUrl: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export type PublicHomeResponse = {
@@ -65,6 +71,12 @@ export type RifaDetail = {
   ganadoresNoReparticipan: boolean;
   premios: string[];
   maxNumeroVendido: number;
+  flierUrl: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export type RifaUpdatePayload = {
@@ -79,6 +91,12 @@ export type RifaUpdatePayload = {
   sorteoDesactivado: boolean;
   ganadoresNoReparticipan: boolean;
   premios: string[];
+  flierUrl?: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export type SorteadoEntry = {

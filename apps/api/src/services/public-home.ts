@@ -13,6 +13,12 @@ export type PublicRaffle = {
   numerosPorFila: number;
   ventaCerrada: boolean;
   premios: PublicPremio[];
+  flierUrl: string | null;
+  mostrarFlier: boolean;
+  mostrarPremios: boolean;
+  mostrarPrecio: boolean;
+  mostrarTitulo: boolean;
+  mostrarFechaSorteo: boolean;
 };
 
 export type PublicNumero = {
@@ -20,11 +26,15 @@ export type PublicNumero = {
   estado: 'libre' | 'reservado' | 'pagado';
 };
 
+import { readFlierDataUrl } from '../lib/flier';
 import type { SqlTag } from '../sql';
 
 export async function fetchActiveRaffle(query: SqlTag): Promise<PublicRaffle | null> {
   const rifas = await query`
-    SELECT id, nombre, fecha_sorteo, precio, cantidad_numeros, numeros_por_fila, venta_cerrada
+    SELECT id, nombre, fecha_sorteo, precio, cantidad_numeros, numeros_por_fila, venta_cerrada,
+           flier_url, flier_base64, flier_mime,
+           mostrar_flier, mostrar_premios, mostrar_precio,
+           mostrar_titulo, mostrar_fecha_sorteo
     FROM rifa WHERE activa = true LIMIT 1
   `;
   if (!rifas.length) return null;
@@ -68,6 +78,12 @@ export async function fetchActiveRaffle(query: SqlTag): Promise<PublicRaffle | n
     numerosPorFila: Number(r.numeros_por_fila),
     ventaCerrada: Boolean(r.venta_cerrada),
     premios,
+    flierUrl: readFlierDataUrl(r as { flier_base64?: string; flier_mime?: string; flier_url?: string }),
+    mostrarFlier: Boolean(r.mostrar_flier),
+    mostrarPremios: r.mostrar_premios !== false,
+    mostrarPrecio: r.mostrar_precio !== false,
+    mostrarTitulo: r.mostrar_titulo !== false,
+    mostrarFechaSorteo: r.mostrar_fecha_sorteo !== false,
   };
 }
 

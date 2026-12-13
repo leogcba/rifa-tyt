@@ -7,6 +7,7 @@ import { authRoutes } from './routes/auth';
 import { publicRoutes } from './routes/public';
 import { adminRoutes } from './routes/admin';
 import { enabledProviders } from './oauth/config';
+import { fetchSitioConfig } from './services/sitio-config';
 
 type Bindings = Env;
 
@@ -38,6 +39,13 @@ app.get('/api/config/public', (c) => {
     mockAuth: c.env.MOCK_AUTH === 'true',
     oauthEnabled: oauthProviders.length > 0,
   });
+});
+
+app.get('/api/config/sitio', async (c) => {
+  const env = requireEnv(c.env);
+  const query = sql(env.DATABASE_URL);
+  const sitio = await fetchSitioConfig(query);
+  return c.json(sitio);
 });
 
 app.route('/api/auth', authRoutes);

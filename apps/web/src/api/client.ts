@@ -31,6 +31,37 @@ export class ApiError extends Error {
 
 const fetchOpts: RequestInit = { credentials: 'include' };
 
+export type SiteConfig = {
+  titulo: string;
+  iconoUrl: string | null;
+  sorteoDuracionSegundos: number;
+};
+
+export async function fetchSiteConfig() {
+  return parseJson<SiteConfig>(await fetch(apiUrl('/api/config/sitio'), fetchOpts));
+}
+
+export async function fetchAdminConfiguracion() {
+  return parseJson<{ config: SiteConfig }>(
+    await fetch(apiUrl('/api/admin/configuracion'), fetchOpts)
+  );
+}
+
+export async function updateAdminConfiguracion(body: {
+  titulo: string;
+  iconoUrl?: string | null;
+  sorteoDuracionSegundos?: number;
+}) {
+  return parseJson<{ ok: boolean; config: SiteConfig }>(
+    await fetch(apiUrl('/api/admin/configuracion'), {
+      ...fetchOpts,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
 export async function fetchPublicConfig() {
   return parseJson<{
     oauthProviders: OAuthProvider[];

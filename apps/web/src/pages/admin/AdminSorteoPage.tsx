@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, ejecutarSorteo, fetchAdminSorteo } from '../../api/client';
 import type { SorteoRifaView, TiradaSorteoView } from '../../api/types';
 import { SorteoDrawModal } from '../../components/SorteoDrawModal';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { formatSorteoDate } from '../../lib/formatDate';
 import { patchTiradaAfterDraw } from '../../lib/patchSorteo';
 
@@ -15,6 +16,7 @@ function hasValidWinner(t: TiradaSorteoView) {
 }
 
 export function AdminSorteoPage() {
+  const { sorteoDuracionSegundos } = useSiteConfig();
   const { rifaId } = useParams<{ rifaId: string }>();
   const [sorteo, setSorteo] = useState<SorteoRifaView | null>(null);
   const [booting, setBooting] = useState(true);
@@ -175,6 +177,7 @@ export function AdminSorteoPage() {
         premio={anim?.premio ?? ''}
         pool={anim?.pool ?? []}
         winner={anim?.winner ?? { numero: 0, apellido: '', nombre: '' }}
+        durationSeconds={sorteoDuracionSegundos}
         onClose={() => {
           if (anim && sorteo) {
             setSorteo((prev) =>

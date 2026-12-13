@@ -62,39 +62,75 @@ a:hover {
   font-size: 14px;
 }
 
-.admin-num-chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 8px;
-}
-
-.admin-num-chip {
-  border: 1px solid rgba(0, 0, 0, 0.1);
+.admin-vendidos-list {
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 8px;
-  padding: 8px 10px;
-  background: #fafafa;
+  overflow: hidden;
+  background: #fff;
 }
 
-.admin-num-chip-paid {
-  border-color: rgba(245, 34, 45, 0.35);
-  background: rgba(255, 241, 240, 0.6);
-}
-
-.admin-chip-head {
+.admin-vendido-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-weight: 600;
-  margin-bottom: 4px;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-.admin-chip-actions {
+.admin-vendido-row:last-child {
+  border-bottom: none;
+}
+
+.admin-vendido-row-paid {
+  background: rgba(255, 241, 240, 0.45);
+}
+
+.admin-vendido-row-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.admin-vendido-num {
+  font-weight: 600;
+  font-size: 15px;
+  min-width: 3.5rem;
+}
+
+.admin-vendido-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.pub-user-num-lists {
+  font-size: 0.85rem;
+}
+
+.pub-user-num-label {
+  display: block;
+  font-size: 0.75rem;
   margin-top: 8px;
 }
 
-.admin-chip-actions button {
+.pub-user-num-lists .pub-user-num-label:first-child {
+  margin-top: 0;
+}
+
+.pub-flier-wrap {
+  box-sizing: border-box;
   width: 100%;
+}
+
+.pub-flier {
+  display: block;
+  width: 100%;
+  max-height: min(70vh, 520px);
+  object-fit: contain;
 }
