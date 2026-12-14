@@ -1,6 +1,6 @@
 import { CopyOutlined, UserSwitchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Drawer, Flex, List, Space, Tag, Typography, message } from 'antd';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Card, Drawer, Flex, List, Space, Tag, Typography, message } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
   completeDni,
@@ -51,6 +51,16 @@ export function PublicHomePage() {
     null
   );
   const [reserving, setReserving] = useState(false);
+  const [pagoPulseToken, setPagoPulseToken] = useState(0);
+  const userCardRef = useRef<HTMLDivElement>(null);
+
+  const scrollToUserCard = useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        userCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }, []);
 
   /** Solo muestra skeleton en la carga inicial; el resto de refrescos son en silencio. */
   const refreshHome = useCallback(async (opts?: { initial?: boolean }) => {
@@ -132,7 +142,9 @@ export function PublicHomePage() {
   const applyReserve = async (num: number, sess: PublicSession) => {
     await reservarNumero(num);
     setData((prev) => (prev ? patchAfterReserve(prev, num, sess) : prev));
+    setPagoPulseToken((t) => t + 1);
     message.success(`Número ${num} reservado`);
+    scrollToUserCard();
   };
 
   const openGanadorSheet = (numero: number): boolean => {
@@ -351,6 +363,7 @@ export function PublicHomePage() {
           );
 
           return (
+            <div ref={userCardRef} className="pub-user-card-anchor">
             <Card
               size="small"
               title={socioLabel(session.apellido ?? '', session.nombre ?? '', session.dni)}
@@ -376,7 +389,14 @@ export function PublicHomePage() {
                       </Typography.Text>
                       {numPills(misReservados, 'gold')}
                       {showPagoReserva && infoPago && (
-                        <div className="pub-pago-reserva-box">
+                        <div
+                          key={pagoPulseToken ? `pago-pulse-${pagoPulseToken}` : 'pago-box'}
+                          className={
+                            pagoPulseToken
+                              ? 'pub-pago-reserva-box pub-pago-reserva-box--pulse'
+                              : 'pub-pago-reserva-box'
+                          }
+                        >
                           <Typography.Paragraph style={{ marginBottom: 12 }}>
                             Para confirmar la reserva, transferir el costo de los números a{' '}
                             <Typography.Text strong>{infoPago.destinatario}</Typography.Text>, al
@@ -419,6 +439,7 @@ export function PublicHomePage() {
                 </div>
               )}
             </Card>
+            </div>
           );
         })()}
 
@@ -492,14 +513,6 @@ export function PublicHomePage() {
         >
           {sheet?.body}
         </Typography.Paragraph>
-        {sheet?.canReserve && session?.dni && (
-          <Descriptions size="small" column={1} bordered style={{ marginBottom: 16 }}>
-            <Descriptions.Item label="Socio">
-              {session.apellido}, {session.nombre}
-            </Descriptions.Item>
-            <Descriptions.Item label="DNI">{session.dni}</Descriptions.Item>
-          </Descriptions>
-        )}
         {sheet?.canReserve && !session?.dni && (
           <Alert
             type="info"

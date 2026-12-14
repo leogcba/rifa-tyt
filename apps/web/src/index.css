@@ -224,6 +224,10 @@ a:hover {
   }
 }
 
+.pub-user-card-anchor {
+  scroll-margin-top: 1em;
+}
+
 .pub-user-num-lists {
   font-size: 0.85rem;
 }
@@ -256,6 +260,32 @@ a:hover {
   border-radius: 8px;
   border: 1px solid rgba(250, 173, 20, 0.45);
   background: rgba(250, 173, 20, 0.08);
+}
+
+@keyframes pub-pago-reserva-attention {
+  0%,
+  100% {
+    border-color: rgba(250, 173, 20, 0.45);
+    background: rgba(250, 173, 20, 0.08);
+    box-shadow: none;
+  }
+  50% {
+    border-color: rgba(255, 152, 0, 0.85);
+    background: rgba(255, 193, 7, 0.24);
+    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.2);
+  }
+}
+
+.pub-pago-reserva-box--pulse {
+  animation: pub-pago-reserva-attention 1s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub-pago-reserva-box--pulse {
+    animation: none;
+    border-color: rgba(255, 152, 0, 0.75);
+    background: rgba(255, 193, 7, 0.18);
+  }
 }
 
 .pub-pago-alias-btn-text {
