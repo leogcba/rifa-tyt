@@ -449,6 +449,7 @@ export function AdminVendidosPage() {
         title="Registro manual"
         open={manualOpen}
         onCancel={() => setManualOpen(false)}
+        maskClosable={false}
         width={440}
         footer={null}
         destroyOnClose
