@@ -2,9 +2,12 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   CloseOutlined,
+  FileExcelOutlined,
   FilterOutlined,
+  FormOutlined,
   MoreOutlined,
   RollbackOutlined,
+  SaveOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -229,12 +232,14 @@ export function AdminVendidosPage() {
     items: [
       {
         key: 'manual',
+        icon: <FormOutlined />,
         label: 'Registro manual',
         disabled: ventaCerrada,
         onClick: () => void openManual(),
       },
       {
         key: 'xlsx',
+        icon: <FileExcelOutlined />,
         label: 'Exportar XLSX',
         onClick: () => void exportVendidosXlsx(rifaNombre, socios),
       },
@@ -477,7 +482,13 @@ export function AdminVendidosPage() {
             selected={selected}
             onToggleSelect={toggleSelect}
           />
-          <Button type="primary" block style={{ marginTop: 16 }} onClick={() => void submitManual()}>
+          <Button
+            type="primary"
+            block
+            icon={<SaveOutlined />}
+            style={{ marginTop: 16 }}
+            onClick={() => void submitManual()}
+          >
             Registrar reserva
           </Button>
         </Form>

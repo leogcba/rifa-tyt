@@ -142,3 +142,43 @@ export async function registroManual(
   }
   return { ok: true };
 }
+
+/** Borra reservas, pagos y resultados de sorteo de la rifa (números a libre). */
+export async function reestablecerRifa(
+  query: SqlTag,
+  rifaId: string,
+  confirmNombre: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const rifaRows = await query`
+    SELECT nombre FROM rifa WHERE id = ${rifaId}::uuid LIMIT 1
+  `;
+  if (!rifaRows.length) return { ok: false, error: 'not_found' };
+  const nombre = String((rifaRows[0] as { nombre: string }).nombre);
+  if (nombre.trim() !== String(confirmNombre ?? '').trim()) {
+    return { ok: false, error: 'nombre_mismatch' };
+  }
+
+  await query`
+    DELETE FROM sorteo_sorteado
+    WHERE sorteo_tirada_id IN (
+      SELECT id FROM sorteo_tirada WHERE rifa_id = ${rifaId}::uuid
+    )
+  `;
+  await query`
+    UPDATE sorteo_tirada
+    SET ganador_numero = NULL, sorteado_at = NULL
+    WHERE rifa_id = ${rifaId}::uuid
+  `;
+  await query`
+    UPDATE numero_rifa
+    SET
+      estado = 'libre',
+      socio_dni = NULL,
+      reservado_at = NULL,
+      pagado_at = NULL,
+      pagado_por_email = NULL
+    WHERE rifa_id = ${rifaId}::uuid AND estado IN ('reservado', 'pagado')
+  `;
+
+  return { ok: true };
+}

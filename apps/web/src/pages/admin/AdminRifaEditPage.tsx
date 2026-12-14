@@ -15,7 +15,7 @@ import {
 } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchAdminRifa, fetchAdminRifaNumeros, updateAdminRifa } from '../../api/client';
+import { ApiError, fetchAdminRifa, fetchAdminRifaNumeros, updateAdminRifa } from '../../api/client';
 import type { EstadoNumero, RifaDetail } from '../../api/types';
 import { NumberGrid } from '../../components/NumberGrid';
 import { formatSorteoDate, parseSorteoDateInput, sorteoDateFormRules } from '../../lib/formatDate';
@@ -43,13 +43,22 @@ type FormValues = {
 function SectionHeader({
   title,
   checkbox,
+  required,
 }: {
   title: string;
   checkbox?: ReactNode;
+  required?: boolean;
 }) {
   return (
     <Flex justify="space-between" align="center" gap={12} style={{ marginBottom: 8 }}>
-      <Typography.Text strong>{title}</Typography.Text>
+      <Typography.Text strong>
+        {required && (
+          <Typography.Text type="danger" style={{ marginInlineEnd: 4 }} aria-hidden>
+            *
+          </Typography.Text>
+        )}
+        {title}
+      </Typography.Text>
       {checkbox}
     </Flex>
   );
@@ -131,8 +140,12 @@ export function AdminRifaEditPage() {
       message.error('Agregá al menos un premio.');
       return;
     }
-    if (v.cantidadNumeros < rifa.maxNumeroVendido) {
-      message.error(`La cantidad no puede ser menor que ${rifa.maxNumeroVendido} (número vendido).`);
+    if (v.cantidadNumeros < minCantidadNumeros) {
+      message.error(
+        rifa.maxNumeroVendido > 0
+          ? `La cantidad no puede ser menor que ${rifa.maxNumeroVendido} (máximo número vendido/reservado).`
+          : 'La cantidad debe ser al menos 1.'
+      );
       return;
     }
     const fechaIso = parseSorteoDateInput(v.fechaSorteo);
@@ -140,10 +153,16 @@ export function AdminRifaEditPage() {
       message.error('Fecha inválida (dd/mm/aaaa)');
       return;
     }
+    const nombre = String(v.nombre ?? '').trim();
+    if (!nombre) {
+      message.error('Ingresá el nombre de la rifa');
+      return;
+    }
+
     setSaving(true);
     try {
       await updateAdminRifa(rifaId, {
-        nombre: v.nombre,
+        nombre,
         fechaSorteo: fechaIso,
         precio: v.precio,
         cantidadNumeros: v.cantidadNumeros,
@@ -165,14 +184,25 @@ export function AdminRifaEditPage() {
       });
       message.success('Rifa guardada');
       nav('/admin/rifas');
-    } catch {
-      message.error('No se pudo guardar');
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'nombre_duplicado') {
+        message.error('Ya existe otra rifa con ese nombre');
+      } else if (e instanceof ApiError && e.code === 'cantidad_invalida') {
+        message.error(
+          rifa.maxNumeroVendido > 0
+            ? `La cantidad no puede ser menor que ${rifa.maxNumeroVendido} (máximo número vendido/reservado).`
+            : 'Cantidad de números inválida.'
+        );
+      } else {
+        message.error('No se pudo guardar');
+      }
     } finally {
       setSaving(false);
     }
   };
 
   const cols = Form.useWatch('numerosPorFila', form) ?? 10;
+  const minCantidadNumeros = rifa ? Math.max(1, rifa.maxNumeroVendido) : 1;
 
   if (loading) {
     return <Skeleton active paragraph={{ rows: 12 }} />;
@@ -189,14 +219,23 @@ export function AdminRifaEditPage() {
       <Form form={form} layout="vertical" disabled={!rifa}>
         <SectionHeader
           title="Nombre"
+          required
           checkbox={
             <Form.Item name="mostrarTitulo" valuePropName="checked" noStyle>
               <Checkbox>Mostrar título</Checkbox>
             </Form.Item>
           }
         />
-        <Form.Item name="nombre" rules={[{ required: true }]} style={{ marginBottom: 16 }}>
-          <Input placeholder="Nombre de la rifa" />
+        <Form.Item
+          name="nombre"
+          required
+          rules={[
+            { required: true, whitespace: true, message: 'Ingresá el nombre de la rifa' },
+            { max: 200, message: 'Máximo 200 caracteres' },
+          ]}
+          style={{ marginBottom: 16 }}
+        >
+          <Input placeholder="Nombre de la rifa" maxLength={200} showCount />
         </Form.Item>
         <SectionHeader
           title="Fecha de la rifa"
@@ -340,7 +379,9 @@ export function AdminRifaEditPage() {
         <Form.Item
           name="cantidadNumeros"
           label="Cantidad de números"
-          rules={[{ required: true, type: 'number', min: 1 }]}
+          rules={[
+            { required: true, type: 'number', min: minCantidadNumeros, message: 'Cantidad inválida' },
+          ]}
           extra={
             rifa
               ? `Mínimo permitido: ${rifa.maxNumeroVendido} (máximo número vendido/reservado)`
@@ -348,7 +389,7 @@ export function AdminRifaEditPage() {
           }
           style={{ marginTop: 16 }}
         >
-          <InputNumber min={1} style={{ width: '100%' }} />
+          <InputNumber min={minCantidadNumeros} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item
           name="numerosPorFila"

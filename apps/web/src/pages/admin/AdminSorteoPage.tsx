@@ -1,3 +1,4 @@
+import { PlayCircleOutlined, RedoOutlined } from '@ant-design/icons';
 import { Button, Card, Empty, Skeleton, Space, Tag, Typography, message, Modal } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -154,6 +155,7 @@ export function AdminSorteoPage() {
                   {!won && (
                     <Button
                       type="primary"
+                      icon={<PlayCircleOutlined />}
                       loading={drawBusy === t.orden}
                       onClick={() => runDraw(t.orden, false, t)}
                     >
@@ -161,7 +163,11 @@ export function AdminSorteoPage() {
                     </Button>
                   )}
                   {won && sorteo.permitirRepetirTirada && (
-                    <Button loading={drawBusy === t.orden} onClick={() => runDraw(t.orden, true, t)}>
+                    <Button
+                      icon={<RedoOutlined />}
+                      loading={drawBusy === t.orden}
+                      onClick={() => runDraw(t.orden, true, t)}
+                    >
                       Repetir tirada
                     </Button>
                   )}

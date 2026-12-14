@@ -21,6 +21,7 @@ import {
   lookupSocio,
   markPagado,
   registroManual,
+  reestablecerRifa,
 } from '../services/vendidos';
 import { executeDraw, fetchSorteoView } from '../services/sorteo';
 import { fetchSitioConfig, updateSitioConfig } from '../services/sitio-config';
@@ -88,10 +89,15 @@ adminRoutes.get('/rifas', async (c) => {
 });
 
 adminRoutes.post('/rifas', async (c) => {
-  const env = requireEnv(c.env);
-  const query = sql(env.DATABASE_URL);
-  const id = await createRifa(query);
-  return c.json({ id });
+  try {
+    const env = requireEnv(c.env);
+    const query = sql(env.DATABASE_URL);
+    const id = await createRifa(query);
+    return c.json({ id });
+  } catch (e) {
+    console.error('createRifa', e);
+    return c.json({ error: 'create_failed' }, 500);
+  }
 });
 
 adminRoutes.get('/rifas/:id', async (c) => {
@@ -109,7 +115,9 @@ adminRoutes.patch('/rifas/:id', async (c) => {
   const result = await updateRifa(query, c.req.param('id'), body);
   if (!result.ok) {
     const code = result.error;
-    return c.json({ error: code }, code === 'not_found' ? 404 : 400);
+    const status =
+      code === 'not_found' ? 404 : code === 'nombre_duplicado' ? 409 : 400;
+    return c.json({ error: code }, status);
   }
   return c.json({ ok: true });
 });
@@ -132,10 +140,21 @@ adminRoutes.post('/rifas/:id/desactivar', async (c) => {
 
 adminRoutes.delete('/rifas/:id', async (c) => {
   const env = requireEnv(c.env);
+  let confirmNombre = '';
+  try {
+    const body = await c.req.json<{ confirmNombre?: string }>();
+    confirmNombre = String(body.confirmNombre ?? '');
+  } catch {
+  }
   const query = sql(env.DATABASE_URL);
-  const result = await deleteRifa(query, c.req.param('id'));
+  const result = await deleteRifa(query, c.req.param('id'), confirmNombre);
   if (!result.ok) {
-    const status = result.error === 'not_found' ? 404 : 409;
+    const status =
+      result.error === 'not_found'
+        ? 404
+        : result.error === 'nombre_mismatch'
+          ? 400
+          : 409;
     return c.json({ error: result.error }, status);
   }
   return c.json({ ok: true });
@@ -223,6 +242,19 @@ adminRoutes.post('/rifas/:rifaId/numeros/:n/cancelar-reserva', async (c) => {
   const query = sql(env.DATABASE_URL);
   const ok = await cancelarReserva(query, c.req.param('rifaId'), numero);
   if (!ok) return c.json({ error: 'conflict' }, 409);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/rifas/:id/reestablecer', async (c) => {
+  const env = requireEnv(c.env);
+  const body = await c.req.json<{ confirmNombre?: string }>();
+  const confirmNombre = String(body.confirmNombre ?? '');
+  const query = sql(env.DATABASE_URL);
+  const result = await reestablecerRifa(query, c.req.param('id'), confirmNombre);
+  if (!result.ok) {
+    const status = result.error === 'not_found' ? 404 : 400;
+    return c.json({ error: result.error }, status);
+  }
   return c.json({ ok: true });
 });
 

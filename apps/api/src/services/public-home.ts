@@ -93,13 +93,16 @@ export async function fetchNumerosForRifa(
   cantidad: number
 ): Promise<PublicNumero[]> {
   const rows = await query`
-    SELECT numero, estado FROM numero_rifa WHERE rifa_id = ${rifaId}::uuid ORDER BY numero ASC
+    SELECT numero, estado FROM numero_rifa
+    WHERE rifa_id = ${rifaId}::uuid AND numero <= ${cantidad}::int
+    ORDER BY numero ASC
   `;
-  if (rows.length === 0) {
-    return Array.from({ length: cantidad }, (_, i) => ({ numero: i + 1, estado: 'libre' as const }));
+  const byNum = new Map<number, PublicNumero['estado']>();
+  for (const row of rows) {
+    byNum.set(Number((row as { numero: number }).numero), (row as { estado: string }).estado as PublicNumero['estado']);
   }
-  return rows.map((row) => ({
-    numero: Number(row.numero),
-    estado: row.estado as 'libre' | 'reservado' | 'pagado',
-  }));
+  return Array.from({ length: cantidad }, (_, i) => {
+    const numero = i + 1;
+    return { numero, estado: byNum.get(numero) ?? 'libre' };
+  });
 }

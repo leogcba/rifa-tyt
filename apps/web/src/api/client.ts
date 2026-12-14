@@ -13,9 +13,14 @@ import type {
 } from './types';
 
 async function parseJson<T>(res: Response): Promise<T> {
-  const data = (await res.json()) as T & { error?: string };
+  let data: T & { error?: string };
+  try {
+    data = (await res.json()) as T & { error?: string };
+  } catch {
+    throw new ApiError(res.status, res.status === 502 ? 'api_unreachable' : 'invalid_response');
+  }
   if (!res.ok) {
-    throw new ApiError(res.status, (data as { error?: string }).error ?? res.statusText);
+    throw new ApiError(res.status, data.error ?? res.statusText);
   }
   return data as T;
 }
@@ -197,9 +202,14 @@ export async function desactivarAdminRifa(id: string) {
   );
 }
 
-export async function deleteAdminRifa(id: string) {
+export async function deleteAdminRifa(id: string, confirmNombre: string) {
   return parseJson<{ ok: boolean }>(
-    await fetch(apiUrl(`/api/admin/rifas/${id}`), { ...fetchOpts, method: 'DELETE' })
+    await fetch(apiUrl(`/api/admin/rifas/${id}`), {
+      ...fetchOpts,
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmNombre }),
+    })
   );
 }
 
@@ -241,6 +251,17 @@ export async function cancelarReserva(rifaId: string, numero: number) {
     await fetch(apiUrl(`/api/admin/rifas/${rifaId}/numeros/${numero}/cancelar-reserva`), {
       ...fetchOpts,
       method: 'POST',
+    })
+  );
+}
+
+export async function reestablecerAdminRifa(rifaId: string, confirmNombre: string) {
+  return parseJson<{ ok: boolean }>(
+    await fetch(apiUrl(`/api/admin/rifas/${rifaId}/reestablecer`), {
+      ...fetchOpts,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmNombre }),
     })
   );
 }

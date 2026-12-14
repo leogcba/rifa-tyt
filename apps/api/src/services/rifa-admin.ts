@@ -1,6 +1,31 @@
 import { parseFlierDataUrl, readFlierDataUrl } from '../lib/flier';
 import type { SqlTag } from '../sql';
 
+export async function validateNombreRifa(
+  query: SqlTag,
+  nombre: string,
+  excludeRifaId?: string
+): Promise<{ ok: true; nombre: string } | { ok: false; error: string }> {
+  const trimmed = String(nombre ?? '').trim();
+  if (!trimmed) return { ok: false, error: 'nombre_required' };
+  if (trimmed.length > 200) return { ok: false, error: 'nombre_too_long' };
+
+  const rows = excludeRifaId
+    ? await query`
+        SELECT id FROM rifa
+        WHERE lower(btrim(nombre)) = lower(btrim(${trimmed}))
+          AND id <> ${excludeRifaId}::uuid
+        LIMIT 1
+      `
+    : await query`
+        SELECT id FROM rifa
+        WHERE lower(btrim(nombre)) = lower(btrim(${trimmed}))
+        LIMIT 1
+      `;
+  if (rows.length) return { ok: false, error: 'nombre_duplicado' };
+  return { ok: true, nombre: trimmed };
+}
+
 export type RifaDetail = {
   id: string;
   nombre: string;
@@ -76,18 +101,46 @@ async function insertNumerosLibres(query: SqlTag, rifaId: string, from: number, 
   await query`
     INSERT INTO numero_rifa (rifa_id, numero, estado)
     SELECT ${rifaId}::uuid, g.n, 'libre'::estado_numero
-    FROM generate_series(${from}, ${to}) AS g(n)
+    FROM generate_series(${from}::int, ${to}::int) AS g(n)
     ON CONFLICT (rifa_id, numero) DO NOTHING
   `;
 }
 
+/** Quita filas libres por encima del nuevo tope (tras validar cantidad >= máx. vendido). */
+async function removeNumerosLibresAbove(query: SqlTag, rifaId: string, cantidad: number) {
+  await query`
+    DELETE FROM numero_rifa
+    WHERE rifa_id = ${rifaId}::uuid
+      AND numero > ${cantidad}::int
+      AND estado = 'libre'::estado_numero
+  `;
+}
+
+export async function syncNumerosRifaCantidad(
+  query: SqlTag,
+  rifaId: string,
+  cantidad: number
+): Promise<void> {
+  await insertNumerosLibres(query, rifaId, 1, cantidad);
+  await removeNumerosLibresAbove(query, rifaId, cantidad);
+}
+
 export async function createRifa(query: SqlTag): Promise<string> {
+  const future = new Date();
+  future.setDate(future.getDate() + 30);
+  const fechaSorteo = future.toISOString().slice(0, 10);
+
   const rows = await query`
     INSERT INTO rifa (
       nombre, fecha_sorteo, precio, cantidad_numeros, numeros_por_fila, activa
     )
     VALUES (
-      'Nueva rifa', (CURRENT_DATE + interval '30 days')::date, '', 100, 10, false
+      'Nueva rifa ' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
+      ${fechaSorteo}::date,
+      '',
+      100,
+      10,
+      false
     )
     RETURNING id
   `;
@@ -134,7 +187,8 @@ export async function updateRifa(
   if (!detail) return { ok: false, error: 'not_found' };
 
   const cantidad = Math.floor(input.cantidadNumeros);
-  if (cantidad < 1 || cantidad < detail.maxNumeroVendido) {
+  const minCantidad = Math.max(1, detail.maxNumeroVendido);
+  if (!Number.isFinite(cantidad) || cantidad < minCantidad) {
     return { ok: false, error: 'cantidad_invalida' };
   }
   const cols = Math.floor(input.numerosPorFila);
@@ -166,9 +220,13 @@ export async function updateRifa(
   }
   const mostrarFlier = Boolean(input.mostrarFlier) && !!flierBase64;
 
+  const nombreCheck = await validateNombreRifa(query, input.nombre, rifaId);
+  if (!nombreCheck.ok) return { ok: false, error: nombreCheck.error };
+  const nombre = nombreCheck.nombre;
+
   await query`
     UPDATE rifa SET
-      nombre = ${input.nombre.trim() || 'Sin nombre'},
+      nombre = ${nombre},
       fecha_sorteo = ${input.fechaSorteo}::date,
       precio = ${input.precio},
       cantidad_numeros = ${cantidad},
@@ -190,8 +248,18 @@ export async function updateRifa(
     WHERE id = ${rifaId}::uuid
   `;
 
-  if (cantidad > detail.cantidadNumeros) {
-    await insertNumerosLibres(query, rifaId, detail.cantidadNumeros + 1, cantidad);
+  if (cantidad !== detail.cantidadNumeros) {
+    if (cantidad < detail.cantidadNumeros) {
+      const bloqueados = await query`
+        SELECT numero FROM numero_rifa
+        WHERE rifa_id = ${rifaId}::uuid
+          AND numero > ${cantidad}::int
+          AND estado <> 'libre'::estado_numero
+        LIMIT 1
+      `;
+      if (bloqueados.length) return { ok: false, error: 'cantidad_invalida' };
+    }
+    await syncNumerosRifaCantidad(query, rifaId, cantidad);
   }
 
   const existingPremios = await query`
@@ -244,11 +312,16 @@ export async function setRifaActiva(
 
 export async function deleteRifa(
   query: SqlTag,
-  rifaId: string
+  rifaId: string,
+  confirmNombre: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const rows = await query`SELECT activa FROM rifa WHERE id = ${rifaId}::uuid`;
+  const rows = await query`SELECT activa, nombre FROM rifa WHERE id = ${rifaId}::uuid`;
   if (!rows.length) return { ok: false, error: 'not_found' };
-  if ((rows[0] as { activa: boolean }).activa) return { ok: false, error: 'activa' };
+  const row = rows[0] as { activa: boolean; nombre: string };
+  if (String(row.nombre).trim() !== String(confirmNombre ?? '').trim()) {
+    return { ok: false, error: 'nombre_mismatch' };
+  }
+  if (row.activa) return { ok: false, error: 'activa' };
   await query`DELETE FROM rifa WHERE id = ${rifaId}::uuid`;
   return { ok: true };
 }

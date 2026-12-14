@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS ux_rifa_nombre_ci ON rifa (lower(btrim(nombre)));
