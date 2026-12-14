@@ -249,3 +249,31 @@ a:hover {
   max-height: min(70vh, 520px);
   object-fit: contain;
 }
+
+.pub-pago-reserva-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 173, 20, 0.45);
+  background: rgba(250, 173, 20, 0.08);
+}
+
+.pub-pago-alias-btn-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(240px, 70vw);
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.pub-wa-comprobante-btn.ant-btn-primary {
+  background: #25d366;
+  border-color: #25d366;
+  font-weight: 600;
+}
+
+.pub-wa-comprobante-btn.ant-btn-primary:not(:disabled):hover {
+  background: #20bd5a !important;
+  border-color: #20bd5a !important;
+}

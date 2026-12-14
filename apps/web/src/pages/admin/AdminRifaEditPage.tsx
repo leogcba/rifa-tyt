@@ -38,6 +38,10 @@ type FormValues = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  pagoAlias: string;
+  pagoWhatsapp: string;
+  pagoDestinatario: string;
 };
 
 function SectionHeader({
@@ -78,6 +82,7 @@ export function AdminRifaEditPage() {
   const [flierUrl, setFlierUrl] = useState<string | null>(null);
 
   const permitirRepetir = Form.useWatch('permitirRepetirTirada', form) ?? false;
+  const mostrarInfoPago = Form.useWatch('mostrarInfoPago', form) ?? false;
 
   useEffect(() => {
     if (!rifaId) return;
@@ -102,6 +107,10 @@ export function AdminRifaEditPage() {
           mostrarPrecio: r.mostrarPrecio,
           mostrarTitulo: r.mostrarTitulo,
           mostrarFechaSorteo: r.mostrarFechaSorteo,
+          mostrarInfoPago: r.mostrarInfoPago,
+          pagoAlias: r.pagoAlias,
+          pagoWhatsapp: r.pagoWhatsapp,
+          pagoDestinatario: r.pagoDestinatario,
         });
       })
       .finally(() => setLoading(false));
@@ -181,12 +190,18 @@ export function AdminRifaEditPage() {
         mostrarPrecio: v.mostrarPrecio,
         mostrarTitulo: v.mostrarTitulo,
         mostrarFechaSorteo: v.mostrarFechaSorteo,
+        mostrarInfoPago: v.mostrarInfoPago,
+        pagoAlias: v.pagoAlias,
+        pagoWhatsapp: v.pagoWhatsapp,
+        pagoDestinatario: v.pagoDestinatario,
       });
       message.success('Rifa guardada');
       nav('/admin/rifas');
     } catch (e) {
       if (e instanceof ApiError && e.code === 'nombre_duplicado') {
         message.error('Ya existe otra rifa con ese nombre');
+      } else if (e instanceof ApiError && e.code === 'pago_campos_required') {
+        message.error('Completá alias, WhatsApp y destinatario para mostrar información de pago.');
       } else if (e instanceof ApiError && e.code === 'cantidad_invalida') {
         message.error(
           rifa.maxNumeroVendido > 0
@@ -374,6 +389,72 @@ export function AdminRifaEditPage() {
           <Form.Item name="precio" style={{ marginBottom: 0 }}>
             <Input.TextArea rows={3} placeholder="Ej: valor por número, promociones…" />
           </Form.Item>
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          <div
+            style={{
+              padding: '10px 12px',
+              borderRadius: 8,
+              border: '1px solid #f0f0f0',
+              background: '#fafafa',
+            }}
+          >
+            <SectionHeader
+              title="Gestión de pago"
+              checkbox={
+                <Form.Item name="mostrarInfoPago" valuePropName="checked" noStyle>
+                  <Checkbox>Mostrar información de pago</Checkbox>
+                </Form.Item>
+              }
+            />
+            {mostrarInfoPago && (
+              <Flex vertical gap={0} style={{ marginTop: 2 }}>
+                <Flex gap={8} wrap="wrap" align="start">
+                  <Form.Item
+                    name="pagoAlias"
+                    label="Alias bancario"
+                    required
+                    rules={[
+                      { required: true, whitespace: true, message: 'Ingresá el alias bancario' },
+                      { max: 120, message: 'Máximo 120 caracteres' },
+                    ]}
+                    style={{ flex: '1 1 160px', marginBottom: 8, minWidth: 0 }}
+                  >
+                    <Input size="small" placeholder="Ej: mi.rifa.tyt" maxLength={120} />
+                  </Form.Item>
+                  <Form.Item
+                    name="pagoWhatsapp"
+                    label="Whatsapp"
+                    required
+                    rules={[
+                      { required: true, whitespace: true, message: 'Ingresá el WhatsApp' },
+                      { max: 40, message: 'Máximo 40 caracteres' },
+                    ]}
+                    style={{ flex: '1 1 160px', marginBottom: 8, minWidth: 0 }}
+                  >
+                    <Input size="small" placeholder="Ej: +54 9 11 1234-5678" maxLength={40} />
+                  </Form.Item>
+                </Flex>
+                <Form.Item
+                  name="pagoDestinatario"
+                  label="Nombre del destinatario"
+                  required
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: 'Ingresá el nombre del destinatario',
+                    },
+                    { max: 200, message: 'Máximo 200 caracteres' },
+                  ]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input size="small" placeholder="Titular de la cuenta" maxLength={200} />
+                </Form.Item>
+              </Flex>
+            )}
+          </div>
         </div>
 
         <Form.Item

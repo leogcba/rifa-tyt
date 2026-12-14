@@ -31,6 +31,12 @@ export type PublicRaffle = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  infoPago: {
+    alias: string;
+    whatsapp: string;
+    destinatario: string;
+  } | null;
 };
 
 export type PublicHomeResponse = {
@@ -77,6 +83,10 @@ export type RifaDetail = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  pagoAlias: string;
+  pagoWhatsapp: string;
+  pagoDestinatario: string;
 };
 
 export type RifaUpdatePayload = {
@@ -97,6 +107,10 @@ export type RifaUpdatePayload = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  pagoAlias: string;
+  pagoWhatsapp: string;
+  pagoDestinatario: string;
 };
 
 export type SorteadoEntry = {

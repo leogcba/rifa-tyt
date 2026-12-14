@@ -47,6 +47,10 @@ export type RifaDetail = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  pagoAlias: string;
+  pagoWhatsapp: string;
+  pagoDestinatario: string;
 };
 
 export async function fetchRifaDetail(query: SqlTag, rifaId: string): Promise<RifaDetail | null> {
@@ -56,7 +60,8 @@ export async function fetchRifaDetail(query: SqlTag, rifaId: string): Promise<Ri
            sorteo_desactivado, ganadores_no_reparticipan,
            flier_url, flier_base64, flier_mime,
            mostrar_flier, mostrar_premios, mostrar_precio,
-           mostrar_titulo, mostrar_fecha_sorteo
+           mostrar_titulo, mostrar_fecha_sorteo,
+           mostrar_info_pago, pago_alias, pago_whatsapp, pago_destinatario
     FROM rifa WHERE id = ${rifaId}::uuid
   `;
   if (!rows.length) return null;
@@ -93,6 +98,10 @@ export async function fetchRifaDetail(query: SqlTag, rifaId: string): Promise<Ri
     mostrarPrecio: r.mostrar_precio !== false,
     mostrarTitulo: r.mostrar_titulo !== false,
     mostrarFechaSorteo: r.mostrar_fecha_sorteo !== false,
+    mostrarInfoPago: Boolean(r.mostrar_info_pago),
+    pagoAlias: String(r.pago_alias ?? ''),
+    pagoWhatsapp: String(r.pago_whatsapp ?? ''),
+    pagoDestinatario: String(r.pago_destinatario ?? ''),
   };
 }
 
@@ -176,6 +185,10 @@ export type RifaUpdateInput = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  pagoAlias: string;
+  pagoWhatsapp: string;
+  pagoDestinatario: string;
 };
 
 export async function updateRifa(
@@ -224,6 +237,23 @@ export async function updateRifa(
   if (!nombreCheck.ok) return { ok: false, error: nombreCheck.error };
   const nombre = nombreCheck.nombre;
 
+  const mostrarInfoPago = Boolean(input.mostrarInfoPago);
+  const pagoAlias = String(input.pagoAlias ?? '').trim();
+  const pagoWhatsapp = String(input.pagoWhatsapp ?? '').trim();
+  const pagoDestinatario = String(input.pagoDestinatario ?? '').trim();
+  if (mostrarInfoPago) {
+    if (!pagoAlias || !pagoWhatsapp || !pagoDestinatario) {
+      return { ok: false, error: 'pago_campos_required' };
+    }
+    if (
+      pagoAlias.length > 120 ||
+      pagoWhatsapp.length > 40 ||
+      pagoDestinatario.length > 200
+    ) {
+      return { ok: false, error: 'pago_campos_invalid' };
+    }
+  }
+
   await query`
     UPDATE rifa SET
       nombre = ${nombre},
@@ -244,6 +274,10 @@ export async function updateRifa(
       mostrar_precio = ${input.mostrarPrecio},
       mostrar_titulo = ${input.mostrarTitulo},
       mostrar_fecha_sorteo = ${input.mostrarFechaSorteo},
+      mostrar_info_pago = ${mostrarInfoPago},
+      pago_alias = ${pagoAlias},
+      pago_whatsapp = ${pagoWhatsapp},
+      pago_destinatario = ${pagoDestinatario},
       updated_at = now()
     WHERE id = ${rifaId}::uuid
   `;

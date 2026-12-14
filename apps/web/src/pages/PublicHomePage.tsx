@@ -1,4 +1,4 @@
-import { UserSwitchOutlined } from '@ant-design/icons';
+import { CopyOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Descriptions, Drawer, Flex, List, Space, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -29,6 +29,8 @@ import {
 import type { EstadoNumero, OAuthProvider, PublicHomeResponse, PublicSession } from '../api/types';
 import { NumberGrid } from '../components/NumberGrid';
 import { SocialLoginModal } from '../components/SocialLoginModal';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
+import { whatsAppChatUrl } from '../lib/whatsappLink';
 
 function socioLabel(apellido: string, nombre: string, dni: string) {
   return `${apellido}, ${nombre} (${dni})`;
@@ -293,6 +295,23 @@ export function PublicHomePage() {
   }
 
   const precio = raffle.precio?.trim();
+  const misNumeros = data?.misNumeros ?? [];
+  const misReservados = misNumeros.filter((n) => n.estado === 'reservado');
+  const misPagados = misNumeros.filter((n) => n.estado === 'pagado');
+  const infoPago = raffle.infoPago;
+  const showPagoReserva =
+    Boolean(session?.dni) && misReservados.length > 0 && raffle.mostrarInfoPago && infoPago;
+  const whatsappUrl = infoPago ? whatsAppChatUrl(infoPago.whatsapp) : null;
+
+  const copyPagoAlias = async () => {
+    if (!infoPago) return;
+    try {
+      await navigator.clipboard.writeText(infoPago.alias);
+      message.success('Alias copiado');
+    } catch {
+      message.error('No se pudo copiar el alias');
+    }
+  };
 
   return (
     <>
@@ -319,10 +338,7 @@ export function PublicHomePage() {
         )}
 
         {session?.dni && (() => {
-          const misNumeros = data?.misNumeros ?? [];
-          const reservados = misNumeros.filter((n) => n.estado === 'reservado');
-          const pagados = misNumeros.filter((n) => n.estado === 'pagado');
-          const sinNumeros = reservados.length === 0 && pagados.length === 0;
+          const sinNumeros = misReservados.length === 0 && misPagados.length === 0;
 
           const numPills = (nums: typeof misNumeros, color: 'gold' | 'red') => (
             <Flex wrap gap={6}>
@@ -353,20 +369,51 @@ export function PublicHomePage() {
                 <Typography.Text type="secondary">Aún no has reservado números</Typography.Text>
               ) : (
                 <div className="pub-user-num-lists">
-                  {reservados.length > 0 && (
+                  {misReservados.length > 0 && (
                     <>
                       <Typography.Text type="secondary" className="pub-user-num-label">
                         Reservados
                       </Typography.Text>
-                      {numPills(reservados, 'gold')}
+                      {numPills(misReservados, 'gold')}
+                      {showPagoReserva && infoPago && (
+                        <div className="pub-pago-reserva-box">
+                          <Typography.Paragraph style={{ marginBottom: 12 }}>
+                            Para confirmar la reserva, transferir el costo de los números a{' '}
+                            <Typography.Text strong>{infoPago.destinatario}</Typography.Text>, al
+                            siguiente alias:{' '}
+                            <Button
+                              type="default"
+                              size="small"
+                              icon={<CopyOutlined />}
+                              onClick={() => void copyPagoAlias()}
+                              aria-label={`Copiar alias ${infoPago.alias}`}
+                              style={{ marginTop: 6, maxWidth: '100%' }}
+                            >
+                              <span className="pub-pago-alias-btn-text">{infoPago.alias}</span>
+                            </Button>
+                          </Typography.Paragraph>
+                          <Button
+                            type="primary"
+                            block
+                            className="pub-wa-comprobante-btn"
+                            icon={<WhatsAppIcon />}
+                            href={whatsappUrl ?? undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            disabled={!whatsappUrl}
+                          >
+                            Enviar comprobante
+                          </Button>
+                        </div>
+                      )}
                     </>
                   )}
-                  {pagados.length > 0 && (
+                  {misPagados.length > 0 && (
                     <>
                       <Typography.Text type="secondary" className="pub-user-num-label">
                         Pagados
                       </Typography.Text>
-                      {numPills(pagados, 'red')}
+                      {numPills(misPagados, 'red')}
                     </>
                   )}
                 </div>

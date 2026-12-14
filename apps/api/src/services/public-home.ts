@@ -19,6 +19,12 @@ export type PublicRaffle = {
   mostrarPrecio: boolean;
   mostrarTitulo: boolean;
   mostrarFechaSorteo: boolean;
+  mostrarInfoPago: boolean;
+  infoPago: {
+    alias: string;
+    whatsapp: string;
+    destinatario: string;
+  } | null;
 };
 
 export type PublicNumero = {
@@ -34,7 +40,8 @@ export async function fetchActiveRaffle(query: SqlTag): Promise<PublicRaffle | n
     SELECT id, nombre, fecha_sorteo, precio, cantidad_numeros, numeros_por_fila, venta_cerrada,
            flier_url, flier_base64, flier_mime,
            mostrar_flier, mostrar_premios, mostrar_precio,
-           mostrar_titulo, mostrar_fecha_sorteo
+           mostrar_titulo, mostrar_fecha_sorteo,
+           mostrar_info_pago, pago_alias, pago_whatsapp, pago_destinatario
     FROM rifa WHERE activa = true LIMIT 1
   `;
   if (!rifas.length) return null;
@@ -84,6 +91,15 @@ export async function fetchActiveRaffle(query: SqlTag): Promise<PublicRaffle | n
     mostrarPrecio: r.mostrar_precio !== false,
     mostrarTitulo: r.mostrar_titulo !== false,
     mostrarFechaSorteo: r.mostrar_fecha_sorteo !== false,
+    mostrarInfoPago: Boolean(r.mostrar_info_pago),
+    infoPago:
+      r.mostrar_info_pago && String(r.pago_alias ?? '').trim()
+        ? {
+            alias: String(r.pago_alias ?? '').trim(),
+            whatsapp: String(r.pago_whatsapp ?? '').trim(),
+            destinatario: String(r.pago_destinatario ?? '').trim(),
+          }
+        : null,
   };
 }
 
